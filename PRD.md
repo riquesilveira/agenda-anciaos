@@ -104,6 +104,11 @@ programações de origem "distrito" umas das outras (RLS
 igrejas liberadas; um seletor no topo troca a igreja aberta
 (`trocar_igreja`, que muda `perfis.igreja_id`). Avisos e notificações seguem a
 igreja aberta no momento.
+**Feliz semana (ancião da semana):** todo sábado, depois do pôr do sol em
+Londrina (`src/lib/por-do-sol.ts`), o ancião responsável pelo culto do próximo
+sábado recebe uma notificação com os pregadores e as programações de domingo a
+sábado (`/api/cron/tick`, tarefa `feliz_semana_anciao`, uma vez por sábado). A
+notificação abre `/semana?inicio=<domingo>`.
 **Fotos:** cada pessoa põe a própria foto em Minha conta; o associado que tem
 conta no sistema aparece na escala com a foto da conta (casado pelo WhatsApp ou,
 sem ele, pelo nome único). Não há envio de foto na escala. Storage, bucket
