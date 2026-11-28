@@ -8,6 +8,9 @@ import type { Departamento, Perfil } from "./tipos";
 
 type Quem = Pick<Perfil, "id" | "papel">;
 
+/** Máximo de líderes por departamento (garantido no banco: limitar_lideres). */
+export const MAX_LIDERES = 2;
+
 export function ehLideranca(p: Quem): boolean {
   return p.papel === "anciao" || p.papel === "pastor";
 }

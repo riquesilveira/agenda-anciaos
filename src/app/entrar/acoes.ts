@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { enviarPush } from "@/lib/push";
 import { supabaseAdmin, supabaseServidor } from "@/lib/supabase/servidor";
+import { MAX_LIDERES } from "@/lib/permissoes";
 import { igrejaParaEntrada, type IgrejaParaEntrada } from "./dados";
 
 export interface EstadoEntrada {
@@ -29,7 +30,9 @@ async function lerFormulario(form: FormData) {
       ? "Informe seu nome."
       : !comoMembro && !comoAnciao && !departamentos.length
         ? "Escolha o departamento que você lidera."
-        : null;
+        : departamentos.find((d) => d.lideres >= MAX_LIDERES)
+          ? `${departamentos.find((d) => d.lideres >= MAX_LIDERES)!.nome} já tem ${MAX_LIDERES} líderes. Fale com o ancionato da igreja.`
+          : null;
   return { igreja, nome, whatsapp, departamentos, comoAnciao, comoMembro, erro };
 }
 
@@ -102,7 +105,15 @@ async function criarLider(
     return { erro: "Não foi possível criar sua conta. Tente de novo." };
   }
   if (d.departamentos.length) {
-    await db.from("departamento_lideres").insert(d.departamentos.map((x) => ({ departamento_id: x.id, perfil_id: id })));
+    // O banco recusa o 3º líder (limitar_lideres); só acontece se dois se cadastram juntos.
+    const { error: erroLider } = await db
+      .from("departamento_lideres")
+      .insert(d.departamentos.map((x) => ({ departamento_id: x.id, perfil_id: id })));
+    if (erroLider) {
+      console.error("Entrada pelo link: falha ao vincular departamento", erroLider);
+      await db.from("perfis").delete().eq("id", id);
+      return { erro: "Esse departamento acabou de completar 2 líderes. Fale com o ancionato da igreja." };
+    }
   }
 
   // Membro só vê; aparece em Departamentos (Entraram pelo link) sem push,

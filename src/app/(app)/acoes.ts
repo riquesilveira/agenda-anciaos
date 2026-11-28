@@ -8,7 +8,7 @@ import { exigirPerfil } from "@/lib/sessao";
 import { listarDepartamentos, listarProgramacoes } from "@/lib/consultas";
 import { notificarNovaProgramacao } from "@/lib/notificacoes";
 import { enviarPush } from "@/lib/push";
-import { departamentosParaCriar, ehLideranca } from "@/lib/permissoes";
+import { departamentosParaCriar, ehLideranca, MAX_LIDERES } from "@/lib/permissoes";
 import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
@@ -315,6 +315,11 @@ async function gerarConviteLider(
   if (existente && existente.igreja_id !== perfil.igreja_id) {
     return { erro: "Este e-mail já está cadastrado em outra igreja." };
   }
+  // No máximo 2 líderes por departamento (o banco também garante).
+  const { data: atuais } = await admin.from("departamento_lideres").select("perfil_id").eq("departamento_id", dep.id);
+  if ((atuais ?? []).filter((l) => l.perfil_id !== existente?.id).length >= MAX_LIDERES) {
+    return { erro: `${dep.nome} já tem ${MAX_LIDERES} líderes. Remova um antes de convidar outro.` };
+  }
 
   // Usuário novo: convite. Já existente: link para (re)definir a senha.
   let tipo: "invite" | "recovery" = existente ? "recovery" : "invite";
@@ -342,7 +347,8 @@ async function gerarConviteLider(
     });
     if (error) return { erro: "Não foi possível cadastrar o líder." };
   }
-  await admin.from("departamento_lideres").upsert({ departamento_id: dep.id, perfil_id: usuarioId });
+  const { error: erroLider } = await admin.from("departamento_lideres").upsert({ departamento_id: dep.id, perfil_id: usuarioId });
+  if (erroLider) return { erro: `${dep.nome} já tem 2 líderes. Remova um antes de convidar outro.` };
   // Mantém nome/WhatsApp do líder visíveis no departamento (usados nos lembretes).
   await admin.from("departamentos").update({ lider_nome: nome, lider_whatsapp: whatsapp }).eq("id", dep.id);
 

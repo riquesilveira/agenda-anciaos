@@ -6,6 +6,7 @@ import { BotaoGoogle } from "@/components/botao-google";
 import { CampoSenha } from "@/components/campo-senha";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { completarEntradaGoogle, entrarPeloLink } from "./acoes";
+import { MAX_LIDERES } from "@/lib/permissoes";
 import type { IgrejaParaEntrada } from "./dados";
 
 export function FormEntrada({
@@ -42,14 +43,28 @@ export function FormEntrada({
   const departamentos =
     igrejas.find((i) => i.id === igrejaId)?.departamentos ?? [];
   // "Ancionato" funciona como um departamento: escolhê-lo pede acesso de ancião.
+  // Departamento com 2 líderes fica indisponível; com 1, avisa que será o segundo.
   const opcoes = [
-    { id: "__ancionato", nome: "Ancionato (sou ancião)" },
-    ...departamentos,
-  ].map((d) => (
-    <option key={d.id} value={d.id}>
-      {d.nome}
-    </option>
-  ));
+    {
+      id: "__ancionato",
+      nome: "Ancionato (sou ancião)",
+      lideres: 0,
+      ancionato: true,
+    },
+    ...departamentos.map((d) => ({ ...d, ancionato: false })),
+  ].map((d) => {
+    const cheio = !d.ancionato && d.lideres >= MAX_LIDERES;
+    return (
+      <option key={d.id} value={d.id} disabled={cheio}>
+        {d.nome}
+        {cheio
+          ? " (já tem 2 líderes)"
+          : d.lideres === 1
+            ? " (já tem 1 líder)"
+            : ""}
+      </option>
+    );
+  });
 
   return (
     <form

@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Sigla } from "@/components/sigla";
 import { listarDepartamentos, listarPerfis } from "@/lib/consultas";
-import { ehLideranca } from "@/lib/permissoes";
+import { ehLideranca, MAX_LIDERES } from "@/lib/permissoes";
 import { exigirPerfil } from "@/lib/sessao";
 import type { Departamento, Perfil } from "@/lib/tipos";
 import { aprovarAnciao, excluirDepartamento, removerAcesso, removerLider } from "../acoes";
@@ -27,7 +27,7 @@ function Cartao({ d, todos, podeGerir }: { d: Departamento; todos: Perfil[]; pod
       <dl className="grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-3">
         <dt className="text-slate-500">Responsável</dt>
         <dd>{responsavel?.nome ?? "—"}</dd>
-        <dt className="text-slate-500">Líder</dt>
+        <dt className="text-slate-500">{lideres.length > 1 ? "Líderes" : "Líder"}</dt>
         <dd>
           {lideres.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
@@ -62,11 +62,15 @@ function Cartao({ d, todos, podeGerir }: { d: Departamento; todos: Perfil[]; pod
 
       {podeGerir && (
         <div className="flex flex-wrap items-start gap-2 border-t border-slate-100 pt-3">
-          <ConvidarLider
-            departamentoId={d.id}
-            departamento={d.nome}
-            sugestao={lideres.length === 0 ? { nome: d.lider_nome, whatsapp: d.lider_whatsapp } : undefined}
-          />
+          {lideres.length < MAX_LIDERES ? (
+            <ConvidarLider
+              departamentoId={d.id}
+              departamento={d.nome}
+              sugestao={lideres.length === 0 ? { nome: d.lider_nome, whatsapp: d.lider_whatsapp } : undefined}
+            />
+          ) : (
+            <span className="self-center text-xs text-slate-500">2 líderes (máximo)</span>
+          )}
           <EditarDepartamento d={d} ancionato={ancionato} />
           <form action={excluirDepartamento} className="ml-auto self-center">
             <input type="hidden" name="id" value={d.id} />

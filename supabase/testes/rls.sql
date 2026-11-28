@@ -543,6 +543,29 @@ begin
   assert n = 0, 'líder de outro departamento não vê contatos alheios';
 end $$;
 
+-- No máximo 2 líderes por departamento.
+reset role;
+do $$
+declare d uuid := 'd3000000-0000-0000-0000-000000000003'; n int;
+begin
+  insert into auth.users values ('70000000-0000-0000-0000-000000000007', 'l2@x'), ('70000000-0000-0000-0000-000000000008', 'l3@x');
+  insert into perfis (id, igreja_id, nome, papel, email) values
+    ('70000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-00000000000a', 'Co-líder', 'lider', 'l2@x'),
+    ('70000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-00000000000a', 'Terceiro', 'lider', 'l3@x');
+  select count(*) into n from departamento_lideres where departamento_id = d;
+  assert n = 1, 'Sonoplastia deveria começar com 1 líder';
+  insert into departamento_lideres (departamento_id, perfil_id) values (d, '70000000-0000-0000-0000-000000000007');
+  begin
+    insert into departamento_lideres (departamento_id, perfil_id) values (d, '70000000-0000-0000-0000-000000000008');
+    raise exception 'FALHOU: aceitou o 3º líder';
+  exception when check_violation then null;
+  end;
+  -- reinserir quem já é líder (upsert do convite) continua valendo
+  insert into departamento_lideres (departamento_id, perfil_id) values (d, '70000000-0000-0000-0000-000000000007')
+    on conflict do nothing;
+  delete from departamento_lideres where departamento_id = d and perfil_id = '70000000-0000-0000-0000-000000000007';
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;
