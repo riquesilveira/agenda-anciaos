@@ -18,17 +18,19 @@ async function lerFormulario(form: FormData) {
   // Líder de departamento ou ancião (ancião não precisa de departamento).
   const escolhidos = form.getAll("departamento_id").map(String);
   // "Ancionato" vem como um departamento especial na lista.
-  const comoAnciao = escolhidos.includes("__ancionato");
+  // Membro (associado de uma equipe): só vê a agenda e as escalas.
+  const comoMembro = form.get("tipo") === "membro";
+  const comoAnciao = !comoMembro && escolhidos.includes("__ancionato");
   // Só departamentos da igreja escolhida (conferido no banco).
-  const departamentos = igreja?.departamentos.filter((d) => escolhidos.includes(d.id)) ?? [];
+  const departamentos = comoMembro ? [] : (igreja?.departamentos.filter((d) => escolhidos.includes(d.id)) ?? []);
   const erro = !igreja
     ? "Escolha a sua igreja."
     : !nome
       ? "Informe seu nome."
-      : !comoAnciao && !departamentos.length
+      : !comoMembro && !comoAnciao && !departamentos.length
         ? "Escolha o departamento que você lidera."
         : null;
-  return { igreja, nome, whatsapp, departamentos, comoAnciao, erro };
+  return { igreja, nome, whatsapp, departamentos, comoAnciao, comoMembro, erro };
 }
 
 /**
@@ -37,7 +39,7 @@ async function lerFormulario(form: FormData) {
  * igreja é avisado e pode remover o acesso.
  */
 export async function entrarPeloLink(form: FormData): Promise<EstadoEntrada> {
-  const { igreja, nome, whatsapp, departamentos, comoAnciao, erro } = await lerFormulario(form);
+  const { igreja, nome, whatsapp, departamentos, comoAnciao, comoMembro, erro } = await lerFormulario(form);
   if (erro || !igreja) return { erro: erro ?? "Escolha a sua igreja." };
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const senha = String(form.get("senha") ?? "");
@@ -54,7 +56,7 @@ export async function entrarPeloLink(form: FormData): Promise<EstadoEntrada> {
     return { erro: "Não foi possível criar sua conta. Tente de novo." };
   }
   const id = criado.data.user.id;
-  const r = await criarLider(igreja, id, { nome, email, whatsapp, departamentos, comoAnciao });
+  const r = await criarLider(igreja, id, { nome, email, whatsapp, departamentos, comoAnciao, comoMembro });
   if (r.erro) await db.auth.admin.deleteUser(id);
   return r;
 }
@@ -70,15 +72,15 @@ export async function completarEntradaGoogle(form: FormData): Promise<EstadoEntr
   if (!user?.email) return { erro: "Sua sessão expirou. Toque em “Continuar com Google” de novo." };
   const { data: jaTem } = await supabaseAdmin().from("perfis").select("id").eq("id", user.id).maybeSingle();
   if (jaTem) return { ok: true };
-  const { igreja, nome, whatsapp, departamentos, comoAnciao, erro } = await lerFormulario(form);
+  const { igreja, nome, whatsapp, departamentos, comoAnciao, comoMembro, erro } = await lerFormulario(form);
   if (erro || !igreja) return { erro: erro ?? "Escolha a sua igreja." };
-  return criarLider(igreja, user.id, { nome, email: user.email.toLowerCase(), whatsapp, departamentos, comoAnciao });
+  return criarLider(igreja, user.id, { nome, email: user.email.toLowerCase(), whatsapp, departamentos, comoAnciao, comoMembro });
 }
 
 async function criarLider(
   igreja: IgrejaParaEntrada,
   id: string,
-  d: { nome: string; email: string; whatsapp: string | null; departamentos: { id: string; nome: string }[]; comoAnciao: boolean },
+  d: { nome: string; email: string; whatsapp: string | null; departamentos: { id: string; nome: string }[]; comoAnciao: boolean; comoMembro: boolean },
 ): Promise<EstadoEntrada> {
   const db = supabaseAdmin();
   // Ancião: se a igreja ainda não tem ancião/pastor, entra como ancião (senão
@@ -89,7 +91,7 @@ async function criarLider(
     id,
     igreja_id: igreja.id,
     nome: d.nome,
-    papel: anciaoDireto ? "anciao" : "lider",
+    papel: d.comoMembro ? "membro" : anciaoDireto ? "anciao" : "lider",
     email: d.email,
     whatsapp: d.whatsapp,
     entrou_pelo_link_em: new Date().toISOString(),
@@ -102,6 +104,10 @@ async function criarLider(
   if (d.departamentos.length) {
     await db.from("departamento_lideres").insert(d.departamentos.map((x) => ({ departamento_id: x.id, perfil_id: id })));
   }
+
+  // Membro só vê; aparece em Departamentos (Entraram pelo link) sem push,
+  // para não encher o celular do ancionato a cada associado.
+  if (d.comoMembro) return { ok: true };
 
   // Avisa o ancionato da igreja (fire-and-forget): se não conhecerem a pessoa, removem o acesso.
   after(async () => {

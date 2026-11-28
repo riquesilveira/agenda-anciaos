@@ -469,6 +469,80 @@ do $$ begin
 exception when insufficient_privilege then null;
 end $$;
 
+-- Membro (associado com conta): vê a agenda e a escala, não grava nada e
+-- não lê WhatsApp nem link pessoal da equipe.
+reset role;
+insert into auth.users values ('60000000-0000-0000-0000-000000000006', 'm@x');
+insert into perfis (id, igreja_id, nome, papel, email) values
+  ('60000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-00000000000a', 'Marta', 'membro', 'm@x');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '60000000-0000-0000-0000-000000000006', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from programacoes;
+  assert n >= 1, 'membro deveria ver as programações';
+  select count(*) into n from escala_dias;
+  assert n >= 1, 'membro deveria ver a escala';
+  select count(*) into n from departamento_membros where nome = 'Pedro';
+  assert n = 1, 'membro deveria ver o nome de quem está na equipe';
+  select count(*) into n from contatos_da_equipe('d1000000-0000-0000-0000-000000000001');
+  assert n = 0, 'membro não pode ver contatos da equipe';
+  begin
+    perform whatsapp from departamento_membros;
+    raise exception 'FALHOU: membro leu WhatsApp da equipe';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform token from departamento_membros;
+    raise exception 'FALHOU: membro leu o link pessoal da equipe';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into programacoes (igreja_id, titulo, data) values ('00000000-0000-0000-0000-00000000000a', 'Do membro', '2026-12-20');
+    raise exception 'FALHOU: membro criou programação';
+  exception when insufficient_privilege then null;
+  end;
+  update escala_dias set titulo = 'hack' where id = 'f2000000-0000-0000-0000-000000000001';
+  get diagnostics n = row_count;
+  assert n = 0, 'membro não pode editar escala';
+  update departamento_membros set nome = 'hack' where id = 'f1000000-0000-0000-0000-000000000001';
+  get diagnostics n = row_count;
+  assert n = 0, 'membro não pode editar a equipe';
+  begin
+    insert into escala_pregacao (igreja_id, data, culto, anciao_id)
+      values ('00000000-0000-0000-0000-00000000000a', '2026-12-26', 'sabado_manha', auth.uid());
+    raise exception 'FALHOU: membro assumiu culto';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update perfis set master = true where id = auth.uid();
+    raise exception 'FALHOU: ligou o próprio master';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update perfis set papel = 'anciao' where id = auth.uid();
+    raise exception 'FALHOU: membro mudou o próprio papel';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Quem lidera a equipe vê os contatos dela.
+select set_config('request.jwt.claim.sub', '30000000-0000-0000-0000-000000000003', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from contatos_da_equipe('d1000000-0000-0000-0000-000000000001') where whatsapp = '43999990000';
+  assert n = 1, 'líder deveria ver os contatos da própria equipe';
+end $$;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-000000000005', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from contatos_da_equipe('d1000000-0000-0000-0000-000000000001');
+  assert n = 0, 'líder de outro departamento não vê contatos alheios';
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;

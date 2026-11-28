@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
+import { ShieldCheck } from "lucide-react";
 import { AtivarNotificacoes } from "@/components/ativar-notificacoes";
 import { LembrarPagina } from "@/components/lembrar-pagina";
 import { BotaoNova } from "@/components/botao-nova";
@@ -20,6 +21,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   // Quem atende mais de uma igreja escolhe qual está vendo.
   const { data: igrejas } = await supabase.rpc("minhas_igrejas");
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
+  const soLeitura = perfil.papel === "membro";
 
   return (
     <div className="min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
@@ -32,9 +34,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
               <span className="text-indigo-700">7</span>Líder
             </span>
           </Link>
-          <NavTopo novidades={novidades ?? 0} />
+          <NavTopo novidades={novidades ?? 0} soLeitura={soLeitura} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
+            {perfil.master && (
+              <Link href="/master" className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-indigo-700" title="Painel master" aria-label="Painel master">
+                <ShieldCheck size={20} />
+              </Link>
+            )}
             <Link
               href="/conta"
               className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 text-sm text-slate-600 hover:bg-slate-100 md:pr-3"
@@ -53,10 +60,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
 
-      <BotaoNova />
+      {!soLeitura && <BotaoNova />}
 
       {/* Navegação inferior no celular */}
-      <NavInferior novidades={novidades ?? 0} />
+      <NavInferior novidades={novidades ?? 0} soLeitura={soLeitura} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { AtivarNotificacoes } from "@/components/ativar-notificacoes";
 import { tratamento } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { sair } from "../acoes";
 import { FormPerfil } from "./form-perfil";
 import { FormSenha } from "./form-senha";
@@ -16,6 +17,16 @@ export default async function MinhaConta() {
         <h1 className="text-lg font-semibold">Minha conta</h1>
         <p className="text-sm text-slate-500">{perfil.email}</p>
       </div>
+
+      {perfil.master && (
+        <Link href="/master" className="cartao flex items-center gap-3 border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50">
+          <ShieldCheck size={20} className="text-indigo-700" />
+          <div>
+            <h2 className="font-semibold">Painel master</h2>
+            <p className="text-sm text-slate-500">Quem já se cadastrou, em todas as igrejas.</p>
+          </div>
+        </Link>
+      )}
 
       <section className="cartao space-y-2">
         <h2 className="font-semibold">Sua foto</h2>

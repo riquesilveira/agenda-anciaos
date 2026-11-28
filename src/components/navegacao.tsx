@@ -11,6 +11,9 @@ const LINKS = [
   { href: "/departamentos", rotulo: "Departamentos", curto: "Deptos", icone: Users },
 ];
 
+/** Membro (só leitura) não gere departamentos. */
+const links = (soLeitura?: boolean) => (soLeitura ? LINKS.filter((l) => l.href !== "/departamentos") : LINKS);
+
 /** Evento, nova programação e "Minhas" contam como "Calendário". */
 function estaAtivo(caminho: string, href: string) {
   if (href === "/") return caminho === "/" || caminho.startsWith("/programacoes") || caminho.startsWith("/minhas");
@@ -31,11 +34,11 @@ function Contador({ n, flutuante }: { n: number; flutuante?: boolean }) {
 }
 
 /** Menu do topo (telas maiores). */
-export function NavTopo({ novidades }: { novidades: number }) {
+export function NavTopo({ novidades, soLeitura }: { novidades: number; soLeitura?: boolean }) {
   const caminho = usePathname();
   return (
     <nav className="hidden gap-1 sm:flex">
-      {LINKS.map(({ href, rotulo, icone: Icone }) => {
+      {links(soLeitura).map(({ href, rotulo, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link
@@ -56,14 +59,14 @@ export function NavTopo({ novidades }: { novidades: number }) {
 }
 
 /** Barra inferior (celular). */
-export function NavInferior({ novidades }: { novidades: number }) {
+export function NavInferior({ novidades, soLeitura }: { novidades: number; soLeitura?: boolean }) {
   const caminho = usePathname();
   return (
     <nav
-      className="nav-inferior fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden"
+      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${soLeitura ? "grid-cols-3" : "grid-cols-4"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {LINKS.map(({ href, curto, icone: Icone }) => {
+      {links(soLeitura).map(({ href, curto, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Sigla } from "@/components/sigla";
@@ -85,6 +86,7 @@ function Cartao({ d, todos, podeGerir }: { d: Departamento; todos: Perfil[]; pod
 
 export default async function PaginaDepartamentos() {
   const { supabase, perfil } = await exigirPerfil();
+  if (perfil.papel === "membro") redirect("/");
   const [departamentos, todos] = await Promise.all([listarDepartamentos(supabase), listarPerfis(supabase)]);
   const podeGerir = ehLideranca(perfil);
   const ancionato = todos.filter((p) => ehLideranca(p)).map((p) => ({ id: p.id, rotulo: p.nome }));
@@ -115,13 +117,15 @@ export default async function PaginaDepartamentos() {
       {podeGerir && entradas.length > 0 && (
         <section id="entradas" className="cartao scroll-mt-20 space-y-2">
           <h2 className="font-semibold">Entraram pelo link</h2>
-          <p className="text-xs text-slate-500">Confira se são mesmo líderes. Se não conhecer alguém, remova o acesso.</p>
+          <p className="text-xs text-slate-500">Confira se conhece cada pessoa. Se não conhecer alguém, remova o acesso.</p>
           <ul className="divide-y divide-slate-100">
             {entradas.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                 <span className="font-medium">{p.nome}</span>
                 {p.pedido_anciao_em ? (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">pediu acesso de ancião</span>
+                ) : p.papel === "membro" ? (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">membro · só vê</span>
                 ) : p.papel !== "lider" ? (
                   <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">ancião</span>
                 ) : (

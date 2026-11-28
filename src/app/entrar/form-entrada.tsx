@@ -11,11 +11,14 @@ import type { IgrejaParaEntrada } from "./dados";
 export function FormEntrada({
   igrejas,
   igrejaInicial,
+  tipoInicial = "lider",
   google,
   contaGoogle,
 }: {
   igrejas: IgrejaParaEntrada[];
   igrejaInicial?: string | null;
+  /** "membro": associado de uma equipe (só vê). */
+  tipoInicial?: "lider" | "membro";
   /** Mostrar "Continuar com Google" (quando está ligado no Supabase). */
   google: boolean;
   /** Já voltou do Google: falta só igreja, nome e departamento. */
@@ -33,6 +36,10 @@ export function FormEntrada({
   // Departamentos a mais (além do primeiro), cada um com um "X" para tirar.
   const [extras, setExtras] = useState<number[]>([]);
   const [papel, setPapel] = useState<"lider" | "anciao">("lider");
+  const [tipo, setTipo] = useState<"lider" | "membro">(tipoInicial);
+  const membro = tipo === "membro";
+  // Depois de entrar: líder vai para as escalas; ancião e membro, para a agenda.
+  const destino = membro || papel === "anciao" ? "/" : "/escalas";
   const departamentos =
     igrejas.find((i) => i.id === igrejaId)?.departamentos ?? [];
   // "Ancionato" funciona como um departamento: escolhê-lo pede acesso de ancião.
@@ -60,8 +67,7 @@ export function FormEntrada({
           setEnviando(false);
           return setErro(r.erro ?? "Não foi possível entrar.");
         }
-        if (contaGoogle)
-          return window.location.assign(papel === "anciao" ? "/" : "/escalas");
+        if (contaGoogle) return window.location.assign(destino);
         const { error } = await supabaseNavegador().auth.signInWithPassword({
           email: String(dados.get("email")).trim().toLowerCase(),
           password: String(dados.get("senha")),
@@ -70,7 +76,7 @@ export function FormEntrada({
           setEnviando(false);
           return setErro("Conta criada! Agora entre pela tela de login.");
         }
-        window.location.assign(papel === "anciao" ? "/" : "/escalas");
+        window.location.assign(destino);
       }}
       onChange={(e) => {
         const selecoes = [
@@ -99,6 +105,41 @@ export function FormEntrada({
           </>
         )
       )}
+
+      <input type="hidden" name="tipo" value={tipo} />
+      <div>
+        <span className="rotulo">Como você participa?</span>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup">
+          {(
+            [
+              ["lider", "Sou líder ou ancião", "Monto escalas e programações"],
+              [
+                "membro",
+                "Faço parte de uma equipe",
+                "Só quero ver a agenda e as escalas",
+              ],
+            ] as const
+          ).map(([valor, titulo, sub]) => (
+            <button
+              key={valor}
+              type="button"
+              role="radio"
+              aria-checked={tipo === valor}
+              onClick={() => setTipo(valor)}
+              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                tipo === valor
+                  ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
+                  : "border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              <span className="block text-sm font-semibold text-slate-900">
+                {titulo}
+              </span>
+              <span className="block text-xs text-slate-500">{sub}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div>
         <label className="rotulo" htmlFor="nome">
@@ -141,69 +182,71 @@ export function FormEntrada({
         </select>
       </div>
 
-      <div>
-        <label className="rotulo" htmlFor="departamento_0">
-          Qual departamento você lidera?
-        </label>
-        <div className="space-y-2">
-          <select
-            key={igrejaId}
-            id="departamento_0"
-            name="departamento_id"
-            required
-            disabled={!igrejaId}
-            defaultValue=""
-            className="campo"
-          >
-            <option value="" disabled>
-              {igrejaId
-                ? "Escolha o departamento"
-                : "Escolha primeiro a igreja"}
-            </option>
-            {opcoes}
-          </select>
-          {extras.map((chave) => (
-            <div
-              key={`${igrejaId}-${chave}`}
-              className="flex items-center gap-2"
+      {!membro && (
+        <div>
+          <label className="rotulo" htmlFor="departamento_0">
+            Qual departamento você lidera?
+          </label>
+          <div className="space-y-2">
+            <select
+              key={igrejaId}
+              id="departamento_0"
+              name="departamento_id"
+              required
+              disabled={!igrejaId}
+              defaultValue=""
+              className="campo"
             >
-              <select
-                name="departamento_id"
-                defaultValue=""
-                className="campo"
-                aria-label="Outro departamento"
+              <option value="" disabled>
+                {igrejaId
+                  ? "Escolha o departamento"
+                  : "Escolha primeiro a igreja"}
+              </option>
+              {opcoes}
+            </select>
+            {extras.map((chave) => (
+              <div
+                key={`${igrejaId}-${chave}`}
+                className="flex items-center gap-2"
               >
-                <option value="">Outro departamento</option>
-                {opcoes}
-              </select>
-              <button
-                type="button"
-                onClick={() => setExtras((l) => l.filter((x) => x !== chave))}
-                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                aria-label="Remover este departamento"
-                title="Remover"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          ))}
+                <select
+                  name="departamento_id"
+                  defaultValue=""
+                  className="campo"
+                  aria-label="Outro departamento"
+                >
+                  <option value="">Outro departamento</option>
+                  {opcoes}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setExtras((l) => l.filter((x) => x !== chave))}
+                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label="Remover este departamento"
+                  title="Remover"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+          {papel === "anciao" && (
+            <p className="mt-1.5 text-xs text-slate-500">
+              Se a igreja já tem ancião ou pastor no sistema, um deles aprova o
+              seu acesso de ancião. Até lá, você entra com acesso de líder.
+            </p>
+          )}
+          {igrejaId && extras.length < 3 && (
+            <button
+              type="button"
+              onClick={() => setExtras((l) => [...l, Date.now()])}
+              className="mt-1.5 text-sm font-medium text-indigo-700 hover:underline"
+            >
+              + Lidero outro departamento
+            </button>
+          )}
         </div>
-        {papel === "anciao" && (
-          <p className="mt-1.5 text-xs text-slate-500">
-            Se a igreja já tem ancião ou pastor no sistema, um deles aprova o
-            seu acesso de ancião. Até lá, você entra com acesso de líder.
-          </p>
-        )}
-        {igrejaId && extras.length < 3 && (
-          <button
-            type="button"
-            onClick={() => setExtras((l) => [...l, Date.now()])}
-            className="mt-1.5 text-sm font-medium text-indigo-700 hover:underline"
-          >
-            + Lidero outro departamento
-          </button>
-        )}
-      </div>
+      )}
 
       <div>
         <label className="rotulo" htmlFor="whatsapp">

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { addMonths, format, parseISO } from "date-fns";
@@ -25,6 +26,7 @@ export default async function MinhasProgramacoes({
   const params = await searchParams;
   const tipo: TipoResumo = params.tipo === "mensal" ? "mensal" : "semanal";
   const { supabase, perfil } = await exigirPerfil();
+  if (perfil.papel === "membro") redirect("/");
   const hoje = hojeISO();
   const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7);
 

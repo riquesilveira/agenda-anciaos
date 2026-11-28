@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Voltar } from "@/components/voltar";
 import { FormProgramacao } from "@/components/form-programacao";
 import { listarDepartamentos } from "@/lib/consultas";
@@ -7,6 +8,7 @@ import { exigirPerfil } from "@/lib/sessao";
 export default async function NovaProgramacao({ searchParams }: { searchParams: Promise<{ data?: string }> }) {
   const { data } = await searchParams;
   const { supabase, perfil } = await exigirPerfil();
+  if (perfil.papel === "membro") redirect("/");
   const permitidos = departamentosParaCriar(perfil, await listarDepartamentos(supabase));
   const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(data ?? "") ? data : undefined;
   const ehLider = perfil.papel === "lider";

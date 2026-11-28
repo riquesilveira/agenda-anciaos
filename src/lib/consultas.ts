@@ -51,22 +51,38 @@ export async function listarEscala(supabase: SupabaseClient, de: string, ate: st
   return data ?? [];
 }
 
+/** Colunas da equipe que qualquer pessoa da igreja pode ler (WhatsApp e token não). */
+const COLUNAS_MEMBRO = "id, departamento_id, nome, ativo, foto_url, lembretes_ativos_em";
+
+/**
+ * Equipe do departamento. WhatsApp e link pessoal vêm de contatos_da_equipe(),
+ * que só responde para quem pode editar o departamento; para os outros ficam null.
+ */
 export async function listarMembros(supabase: SupabaseClient, departamentoId: string) {
-  const { data } = await supabase
-    .from("departamento_membros")
-    .select("*")
-    .eq("departamento_id", departamentoId)
-    .eq("ativo", true)
-    .order("nome")
-    .returns<MembroDepartamento[]>();
-  return data ?? [];
+  const [{ data }, { data: contatos }] = await Promise.all([
+    supabase
+      .from("departamento_membros")
+      .select(COLUNAS_MEMBRO)
+      .eq("departamento_id", departamentoId)
+      .eq("ativo", true)
+      .order("nome")
+      .returns<Omit<MembroDepartamento, "whatsapp" | "token">[]>(),
+    supabase.rpc("contatos_da_equipe", { dep: departamentoId }),
+  ]);
+  const lista = (contatos ?? []) as { id: string; whatsapp: string | null; token: string }[];
+  const porId = new Map(lista.map((c) => [c.id, c]));
+  return (data ?? []).map((m) => ({
+    ...m,
+    whatsapp: porId.get(m.id)?.whatsapp ?? null,
+    token: porId.get(m.id)?.token ?? null,
+  })) as MembroDepartamento[];
 }
 
 /** Dias da escala de um departamento entre duas datas, com as pessoas. */
 export async function listarDiasEscala(supabase: SupabaseClient, departamentoId: string, de: string, ate: string) {
   const { data } = await supabase
     .from("escala_dias")
-    .select("*, pessoas:escala_dia_pessoas(*, membro:departamento_membros(*))")
+    .select(`*, pessoas:escala_dia_pessoas(*, membro:departamento_membros(${COLUNAS_MEMBRO}))`)
     .eq("departamento_id", departamentoId)
     .gte("data", de)
     .lte("data", ate)

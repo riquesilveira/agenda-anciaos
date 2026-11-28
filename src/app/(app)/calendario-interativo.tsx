@@ -203,12 +203,14 @@ export function CalendarioInterativo({
               <TituloLateral>Departamento</TituloLateral>
               {filtroDep}
             </div>
-            <Link
-              href="/minhas"
-              className="flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-700"
-            >
-              <Bell size={16} /> Minhas programações
-            </Link>
+            {podeCriar && (
+              <Link
+                href="/minhas"
+                className="flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-700"
+              >
+                <Bell size={16} /> Minhas programações
+              </Link>
+            )}
           </>
         }
       >
@@ -218,9 +220,11 @@ export function CalendarioInterativo({
           direita={
             <>
               <div className="hidden sm:block">{abasOrigem}</div>
-              <Link href="/minhas" className="botao-secundario px-2.5 py-1.5 sm:hidden" aria-label="Minhas programações" title="Minhas programações">
-                <Bell size={16} />
-              </Link>
+              {podeCriar && (
+                <Link href="/minhas" className="botao-secundario px-2.5 py-1.5 sm:hidden" aria-label="Minhas programações" title="Minhas programações">
+                  <Bell size={16} />
+                </Link>
+              )}
             </>
           }
         />

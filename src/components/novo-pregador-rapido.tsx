@@ -1,5 +1,7 @@
 "use client";
 
+import type { Papel } from "@/lib/tipos";
+
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -60,7 +62,7 @@ export function NovoPregadorRapido({
   igreja: string;
   remetente: {
     nome: string;
-    papel: "anciao" | "pastor" | "lider";
+    papel: Papel;
     tratamento?: string | null;
   };
 }) {

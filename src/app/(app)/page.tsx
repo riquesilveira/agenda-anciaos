@@ -33,7 +33,8 @@ export default async function PaginaCalendario({
     .map((d) => d.id);
   const podeCriarEm = departamentosParaCriar(perfil, departamentos);
   const soLocal = perfil.papel === "lider";
-  const podeCriar = !soLocal || podeCriarEm.length > 0;
+  // membro (associado com conta) só vê; não cria nada.
+  const podeCriar = perfil.papel !== "membro" && (!soLocal || podeCriarEm.length > 0);
 
   return (
     <div className="space-y-5">

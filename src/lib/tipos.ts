@@ -1,7 +1,8 @@
 // Espelho das tabelas em supabase/migrations. Toda coluna/relacionamento novo
 // no banco precisa de um campo aqui.
 
-export type Papel = "anciao" | "pastor" | "lider";
+/** membro: associado de uma equipe com conta; só vê, não grava nada. */
+export type Papel = "anciao" | "pastor" | "lider" | "membro";
 export type Origem = "associacao" | "distrito" | "local";
 
 export const ORIGENS: Record<
@@ -65,6 +66,8 @@ export interface Perfil {
   pedido_anciao_em: string | null;
   /** Cor na grade da escala (laranja, verde_escuro, rosa…). */
   cor: string | null;
+  /** Dono do 7Líder: vê o painel master (todas as igrejas). Só ligado no banco. */
+  master: boolean;
 }
 
 /** Líder (com login) de um departamento. */
@@ -147,10 +150,11 @@ export interface MembroDepartamento {
   id: string;
   departamento_id: string;
   nome: string;
+  /** Só para quem gere a equipe (contatos_da_equipe); para os outros, null. */
   whatsapp: string | null;
   ativo: boolean;
-  /** Link pessoal do associado: /m/<token>. */
-  token: string;
+  /** Link pessoal do associado: /m/<token>. Só para quem gere a equipe. */
+  token: string | null;
   /** Quando ativou os lembretes no celular (null = não ativou). */
   lembretes_ativos_em: string | null;
   /** Foto enviada pelo líder (Storage "fotos"/membros/<id>.jpg). */

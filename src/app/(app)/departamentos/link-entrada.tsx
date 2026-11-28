@@ -4,28 +4,67 @@ import { useState } from "react";
 import { Check, Copy, Link2, MessageCircle } from "lucide-react";
 import { linkWhatsapp } from "@/lib/resumo";
 
-/** Link para os líderes entrarem sozinhos (compartilhar no grupo do WhatsApp). */
+type Para = "lideres" | "equipe";
+
+const TEXTOS: Record<Para, { aba: string; titulo: string; ajuda: string; mensagem: (link: string) => string }> = {
+  lideres: {
+    aba: "Líderes",
+    titulo: "Link de entrada para líderes",
+    ajuda:
+      "Mande no grupo dos líderes. Cada um cria o próprio acesso e escolhe o departamento; vocês recebem um aviso e podem remover quem não for líder.",
+    mensagem: (link) =>
+      `Líderes: para acessar a agenda da igreja no 7Líder e montar as escalas do seu departamento, crie seu acesso por este link: ${link}`,
+  },
+  equipe: {
+    aba: "Equipes",
+    titulo: "Link de entrada para as equipes",
+    ajuda:
+      "Para os associados (música, recepção, sonoplastia…). Eles criam uma conta só para ver a agenda e as escalas; não conseguem alterar nada.",
+    mensagem: (link) =>
+      `Para ver a agenda da igreja e as escalas no 7Líder, crie seu acesso por este link (escolha “Faço parte de uma equipe”): ${link}`,
+  },
+};
+
+/** Links para líderes e associados entrarem sozinhos (compartilhar no WhatsApp). */
 export function LinkEntrada({ link }: { link: string }) {
+  const [para, setPara] = useState<Para>("lideres");
   const [copiado, setCopiado] = useState(false);
-  const mensagem =
-    `Líderes: para acessar a agenda da igreja no 7Líder e montar as escalas do seu departamento, ` +
-    `crie seu acesso por este link: ${link}`;
+  const t = TEXTOS[para];
+  const url = para === "equipe" ? `${link}&como=membro` : link;
   return (
     <section className="cartao space-y-3 border-indigo-200 bg-indigo-50/40">
       <div className="flex items-start gap-3">
         <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700">
           <Link2 size={18} />
         </span>
-        <div>
-          <h2 className="font-semibold">Link de entrada para líderes</h2>
-          <p className="text-sm text-slate-600">
-            Mande no grupo dos líderes. Cada um cria o próprio acesso e escolhe o departamento; vocês recebem um aviso e podem
-            remover quem não for líder.
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{t.titulo}</h2>
+            <div className="flex rounded-lg bg-white p-0.5 text-xs ring-1 ring-slate-200">
+              {(Object.keys(TEXTOS) as Para[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPara(p)}
+                  className={`rounded-md px-2.5 py-1 font-medium ${
+                    para === p ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {TEXTOS[p].aba}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="text-sm text-slate-600">{t.ajuda}</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={linkWhatsapp(null, mensagem)} target="_blank" rel="noopener noreferrer" className="botao bg-emerald-600 hover:bg-emerald-700">
+        <a
+          href={linkWhatsapp(null, t.mensagem(url))}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="botao bg-emerald-600 hover:bg-emerald-700"
+        >
           <MessageCircle size={16} /> Enviar no WhatsApp
         </a>
         <button
@@ -33,11 +72,11 @@ export function LinkEntrada({ link }: { link: string }) {
           className="botao-secundario"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(link);
+              await navigator.clipboard.writeText(url);
               setCopiado(true);
               setTimeout(() => setCopiado(false), 2000);
             } catch {
-              window.prompt("Copie o link:", link);
+              window.prompt("Copie o link:", url);
             }
           }}
         >

@@ -520,9 +520,9 @@ async function whatsappDoAssociado(
 ) {
   let ddd = dddDe(perfil.whatsapp);
   if (!ddd && digitado) {
-    const { data } = await supabase.from("departamento_membros").select("whatsapp").eq("departamento_id", departamentoId);
+    const { data } = await supabase.rpc("contatos_da_equipe", { dep: departamentoId });
     const contagem = new Map<string, number>();
-    for (const m of data ?? []) {
+    for (const m of (data ?? []) as { whatsapp: string | null }[]) {
       const d = dddDe(m.whatsapp);
       if (d) contagem.set(d, (contagem.get(d) ?? 0) + 1);
     }
