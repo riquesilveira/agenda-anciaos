@@ -11,7 +11,7 @@ const TEXTOS: Record<Para, { aba: string; titulo: string; ajuda: string; mensage
     aba: "Líderes",
     titulo: "Link de entrada para líderes",
     ajuda:
-      "Mande no grupo dos líderes. Cada um cria o próprio acesso e escolhe o departamento; vocês recebem um aviso e podem remover quem não for líder.",
+      "Só para os líderes (não mande no grupo da igreja). Cada um cria o próprio acesso e escolhe o departamento; vocês recebem um aviso e podem remover quem não for líder.",
     mensagem: (link) =>
       `Líderes: para acessar a agenda da igreja no 7Líder e montar as escalas do seu departamento, crie seu acesso por este link: ${link}`,
   },
@@ -21,7 +21,7 @@ const TEXTOS: Record<Para, { aba: string; titulo: string; ajuda: string; mensage
     ajuda:
       "Para os associados (música, recepção, sonoplastia…). Eles criam uma conta só para ver a agenda e as escalas; não conseguem alterar nada.",
     mensagem: (link) =>
-      `Para ver a agenda da igreja e as escalas no 7Líder, crie seu acesso por este link (escolha “Faço parte de uma equipe”): ${link}`,
+      `Para ver a agenda da igreja e as escalas no 7Líder, crie seu acesso por este link: ${link}`,
   },
 };
 
@@ -30,7 +30,8 @@ export function LinkEntrada({ link }: { link: string }) {
   const [para, setPara] = useState<Para>("lideres");
   const [copiado, setCopiado] = useState(false);
   const t = TEXTOS[para];
-  const url = para === "equipe" ? `${link}&como=membro` : link;
+  // Link normal = membro (só vê); o dos líderes leva ?como=lider.
+  const url = para === "lideres" ? `${link}&como=lider` : link;
   return (
     <section className="cartao space-y-3 border-indigo-200 bg-indigo-50/40">
       <div className="flex items-start gap-3">

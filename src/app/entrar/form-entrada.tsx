@@ -11,14 +11,14 @@ import type { IgrejaParaEntrada } from "./dados";
 export function FormEntrada({
   igrejas,
   igrejaInicial,
-  tipoInicial = "lider",
+  tipo,
   google,
   contaGoogle,
 }: {
   igrejas: IgrejaParaEntrada[];
   igrejaInicial?: string | null;
-  /** "membro": associado de uma equipe (só vê). */
-  tipoInicial?: "lider" | "membro";
+  /** Vem do link: "lider" (?como=lider, link dos líderes) ou "membro" (link normal; só vê). */
+  tipo: "lider" | "membro";
   /** Mostrar "Continuar com Google" (quando está ligado no Supabase). */
   google: boolean;
   /** Já voltou do Google: falta só igreja, nome e departamento. */
@@ -36,7 +36,6 @@ export function FormEntrada({
   // Departamentos a mais (além do primeiro), cada um com um "X" para tirar.
   const [extras, setExtras] = useState<number[]>([]);
   const [papel, setPapel] = useState<"lider" | "anciao">("lider");
-  const [tipo, setTipo] = useState<"lider" | "membro">(tipoInicial);
   const membro = tipo === "membro";
   // Depois de entrar: líder vai para as escalas; ancião e membro, para a agenda.
   const destino = membro || papel === "anciao" ? "/" : "/escalas";
@@ -97,7 +96,9 @@ export function FormEntrada({
       ) : (
         google && (
           <>
-            <BotaoGoogle proximo="/entrar" />
+            <BotaoGoogle
+              proximo={`/entrar?${new URLSearchParams({ ...(membro ? {} : { como: "lider" }), ...(igrejaId ? { igreja: igrejaId } : {}) })}`}
+            />
             <div className="flex items-center gap-3 text-xs text-slate-400">
               <span className="h-px flex-1 bg-slate-200" /> ou preencha{" "}
               <span className="h-px flex-1 bg-slate-200" />
@@ -107,40 +108,6 @@ export function FormEntrada({
       )}
 
       <input type="hidden" name="tipo" value={tipo} />
-      <div>
-        <span className="rotulo">Como você participa?</span>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup">
-          {(
-            [
-              ["lider", "Sou líder ou ancião", "Monto escalas e programações"],
-              [
-                "membro",
-                "Faço parte de uma equipe",
-                "Só quero ver a agenda e as escalas",
-              ],
-            ] as const
-          ).map(([valor, titulo, sub]) => (
-            <button
-              key={valor}
-              type="button"
-              role="radio"
-              aria-checked={tipo === valor}
-              onClick={() => setTipo(valor)}
-              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                tipo === valor
-                  ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
-                  : "border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <span className="block text-sm font-semibold text-slate-900">
-                {titulo}
-              </span>
-              <span className="block text-xs text-slate-500">{sub}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div>
         <label className="rotulo" htmlFor="nome">
           Seu nome

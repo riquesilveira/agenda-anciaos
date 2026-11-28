@@ -12,6 +12,8 @@ export const metadata: Metadata = { title: "Entrar · 7Líder", robots: { index:
 /** Link de entrada do 7Líder (público): o líder escolhe a igreja e cria a própria conta. */
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ igreja?: string; como?: string }> }) {
   const { igreja: igrejaInicial, como } = await searchParams;
+  // Link normal = membro (só vê). Líderes e anciãos recebem o link com ?como=lider.
+  const lider = como === "lider";
   const supabase = await supabaseServidor();
   const {
     data: { user },
@@ -43,7 +45,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           <div className="space-y-2">
             <h1 className="text-3xl leading-tight font-bold lg:text-4xl">Bem-vindo ao 7Líder</h1>
             <p className="text-indigo-100">
-              Crie seu acesso para acompanhar a agenda da igreja e as escalas. Líderes e anciãos também montam as escalas e cadastram as programações.
+              {lider
+                ? "Crie seu acesso de líder ou ancião para acompanhar a agenda da igreja, montar as escalas e cadastrar as programações."
+                : "Crie seu acesso para acompanhar a agenda da igreja e as escalas da sua equipe."}
             </p>
           </div>
           <ul className="hidden space-y-2.5 text-sm text-indigo-50 lg:block">
@@ -57,11 +61,11 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
       {/* ----- Direita: formulário ----- */}
       <section className="flex items-start justify-center px-4 py-8 lg:items-center lg:px-10">
         <div className="w-full max-w-md space-y-4">
-          <h2 className="hidden text-xl font-semibold text-slate-900 lg:block">Criar meu acesso</h2>
+          <h2 className="hidden text-xl font-semibold text-slate-900 lg:block">{lider ? "Criar meu acesso de líder" : "Criar meu acesso"}</h2>
           <FormEntrada
             igrejas={igrejas}
             igrejaInicial={igrejaInicial}
-            tipoInicial={como === "membro" ? "membro" : "lider"}
+            tipo={lider ? "lider" : "membro"}
             google={google}
             contaGoogle={contaGoogle}
           />
