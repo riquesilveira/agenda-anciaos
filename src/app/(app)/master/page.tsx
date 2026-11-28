@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bell, Church, ShieldCheck, Users, UserRound } from "lucide-react";
+import { AlterarLideranca, type DepartamentoParaLideranca } from "@/components/alterar-lideranca";
 import { Avatar } from "@/components/avatar";
 import { exigirPerfil } from "@/lib/sessao";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
@@ -90,7 +91,7 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
       .select("id, igreja_id, nome, papel, email, whatsapp, foto_url, entrou_pelo_link_em, pedido_anciao_em, created_at")
       .order("created_at", { ascending: false })
       .returns<Linha[]>(),
-    db.from("departamento_lideres").select("perfil_id, departamento:departamentos(nome)"),
+    db.from("departamento_lideres").select("perfil_id, departamento_id, departamento:departamentos(nome)"),
     db.from("push_inscricoes").select("perfil_id"),
     db
       .from("departamento_membros")
@@ -99,16 +100,27 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
     db.from("perfil_igrejas").select("perfil_id, igreja_id"),
     contasDoAuth(db),
   ]);
+  const { data: todosDeps } = await db.from("departamentos").select("id, nome, igreja_id").order("nome");
 
   const nomeIgreja = new Map((igrejas ?? []).map((i) => [i.id, i.nome as string]));
+  const vinculos = (lideres ?? []) as unknown as { perfil_id: string; departamento_id: string; departamento: { nome: string } | null }[];
   const depsDe = new Map<string, string[]>();
-  for (const l of (lideres ?? []) as unknown as {
-    perfil_id: string;
-    departamento: { nome: string } | null;
-  }[]) {
+  for (const l of vinculos) {
     if (!l.departamento) continue;
     depsDe.set(l.perfil_id, [...(depsDe.get(l.perfil_id) ?? []), l.departamento.nome]);
   }
+  const nomePerfil = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  // Para o "Alterar": departamentos da igreja da pessoa, com os outros líderes de cada um.
+  const departamentosPara = (pessoa: Linha): DepartamentoParaLideranca[] =>
+    (todosDeps ?? [])
+      .filter((d) => d.igreja_id === pessoa.igreja_id)
+      .map((d) => ({
+        id: d.id,
+        nome: d.nome,
+        outros: vinculos
+          .filter((l) => l.departamento_id === d.id && l.perfil_id !== pessoa.id)
+          .map((l) => nomePerfil.get(l.perfil_id) ?? "?"),
+      }));
   const comPush = new Map<string, number>();
   for (const a of aparelhos ?? []) comPush.set(a.perfil_id, (comPush.get(a.perfil_id) ?? 0) + 1);
   const outrasIgrejas = new Map<string, string[]>();
@@ -269,7 +281,7 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
             const deps = depsDe.get(p.id) ?? [];
             const outras = (outrasIgrejas.get(p.id) ?? []).filter((x) => x !== p.igreja_id);
             return (
-              <li key={p.id} className="flex gap-3 px-4 py-3">
+              <li key={p.id} className="flex flex-wrap gap-3 px-4 py-3">
                 <Avatar nome={p.nome} foto={p.foto_url} tamanho={40} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -309,6 +321,14 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
                     {p.entrou_pelo_link_em ? "pelo link" : "convidado"}
                     {conta?.google ? " · Google" : ""}
                   </p>
+                </div>
+                <div className="w-full pl-[52px]">
+                  <AlterarLideranca
+                    pessoa={{ id: p.id, nome: p.nome, papel: p.papel }}
+                    atuais={vinculos.filter((l) => l.perfil_id === p.id).map((l) => l.departamento_id)}
+                    departamentos={departamentosPara(p)}
+                    papeis={["lider", "membro", "anciao", "pastor"]}
+                  />
                 </div>
               </li>
             );

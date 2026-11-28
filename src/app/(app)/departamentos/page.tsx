@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { AlterarLideranca } from "@/components/alterar-lideranca";
+import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Sigla } from "@/components/sigla";
 import { listarDepartamentos, listarPerfis } from "@/lib/consultas";
@@ -101,6 +103,8 @@ export default async function PaginaDepartamentos() {
   const entradas = todos
     .filter((p) => p.entrou_pelo_link_em && (p.entrou_pelo_link_em >= limite || p.pedido_anciao_em))
     .sort((a, b) => b.entrou_pelo_link_em!.localeCompare(a.entrou_pelo_link_em!));
+  // Líderes e membros (ancião/pastor não se alteram por aqui).
+  const equipe = todos.filter((p) => p.papel === "lider" || p.papel === "membro");
   const depsDe = (id: string) => departamentos.filter((d) => d.lideres?.some((l) => l.perfil_id === id)).map((d) => d.nome);
 
   return (
@@ -158,6 +162,38 @@ export default async function PaginaDepartamentos() {
                     Remover acesso
                   </BotaoConfirmar>
                 </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {podeGerir && equipe.length > 0 && (
+        <section id="liderancas" className="cartao scroll-mt-20 space-y-2">
+          <h2 className="font-semibold">Líderes e membros com acesso</h2>
+          <p className="text-xs text-slate-500">Use “Alterar” para trocar os departamentos de um líder ou deixá-lo só como membro.</p>
+          <ul className="divide-y divide-slate-100">
+            {equipe.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <Avatar nome={p.nome} foto={p.foto_url} tamanho={28} />
+                <span className="font-medium">{p.nome}</span>
+                {p.papel === "membro" ? (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">membro · só vê</span>
+                ) : (
+                  <span className="text-slate-500">{depsDe(p.id).join(", ") || "sem departamento"}</span>
+                )}
+                <span className="ml-auto has-[form]:ml-0 has-[form]:basis-full">
+                  <AlterarLideranca
+                    pessoa={{ id: p.id, nome: p.nome, papel: p.papel }}
+                    atuais={departamentos.filter((d) => d.lideres?.some((l) => l.perfil_id === p.id)).map((d) => d.id)}
+                    departamentos={departamentos.map((d) => ({
+                      id: d.id,
+                      nome: d.nome,
+                      outros: (d.lideres ?? []).filter((l) => l.perfil_id !== p.id).map((l) => l.perfil?.nome ?? "?"),
+                    }))}
+                    papeis={["lider", "membro"]}
+                  />
+                </span>
               </li>
             ))}
           </ul>

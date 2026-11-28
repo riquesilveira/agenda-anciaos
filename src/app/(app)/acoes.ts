@@ -13,7 +13,7 @@ import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
-import type { Origem } from "@/lib/tipos";
+import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 
 export interface EstadoFormProgramacao {
@@ -389,6 +389,66 @@ export async function removerAcesso(form: FormData) {
   const { error } = await supabaseAdmin().auth.admin.deleteUser(alvo.id);
   if (error) console.error("Falha ao remover acesso", error);
   revalidatePath("/", "layout");
+}
+
+/**
+ * Muda os departamentos que alguém lidera e o papel (líder/membro). Ancião ou
+ * pastor: só pessoas da própria igreja que sejam líder ou membro. Master: de
+ * qualquer igreja e também pode tornar ancião. A identidade de quem altera
+ * vem da sessão; papel e vínculos são gravados com a chave de servidor depois
+ * dessas conferências. O limite de 2 líderes é garantido no banco.
+ */
+export async function alterarLideranca(form: FormData): Promise<{ erro?: string }> {
+  const { perfil } = await exigirPerfil();
+  const master = perfil.master === true;
+  if (!master && !ehLideranca(perfil)) return { erro: "Só anciãos e o pastor podem alterar." };
+
+  const admin = supabaseAdmin();
+  const { data: alvo } = await admin
+    .from("perfis")
+    .select("id, igreja_id, papel, nome")
+    .eq("id", String(form.get("perfil_id") ?? ""))
+    .maybeSingle<{ id: string; igreja_id: string; papel: Papel; nome: string }>();
+  if (!alvo) return { erro: "Pessoa não encontrada." };
+  if (!master) {
+    if (alvo.igreja_id !== perfil.igreja_id) return { erro: "Essa pessoa é de outra igreja." };
+    if (alvo.papel !== "lider" && alvo.papel !== "membro") return { erro: "Ancião e pastor só o administrador altera." };
+  }
+
+  const permitidos: Papel[] = master ? ["lider", "membro", "anciao", "pastor"] : ["lider", "membro"];
+  const papel = (String(form.get("papel") ?? alvo.papel) as Papel) || alvo.papel;
+  if (!permitidos.includes(papel)) return { erro: "Papel inválido." };
+
+  // Só departamentos da igreja da pessoa; membro não lidera nada.
+  const escolhidos = papel === "membro" ? [] : form.getAll("departamento_id").map(String);
+  const { data: daIgreja } = await admin.from("departamentos").select("id, nome").eq("igreja_id", alvo.igreja_id);
+  const validos = (daIgreja ?? []).filter((d) => escolhidos.includes(d.id));
+
+  const { data: atuais } = await admin.from("departamento_lideres").select("departamento_id").eq("perfil_id", alvo.id);
+  const tinha = new Set((atuais ?? []).map((x) => x.departamento_id as string));
+  const fica = new Set(validos.map((d) => d.id));
+  const sair = [...tinha].filter((id) => !fica.has(id));
+  const entrar = validos.filter((d) => !tinha.has(d.id));
+
+  if (sair.length) {
+    await admin.from("departamento_lideres").delete().eq("perfil_id", alvo.id).in("departamento_id", sair);
+  }
+  for (const d of entrar) {
+    const { error } = await admin.from("departamento_lideres").insert({ departamento_id: d.id, perfil_id: alvo.id });
+    if (error) {
+      revalidatePath("/", "layout");
+      return { erro: `${d.nome} já tem 2 líderes. Tire um deles antes.` };
+    }
+  }
+  if (papel !== alvo.papel) {
+    const { error } = await admin
+      .from("perfis")
+      .update({ papel, ...(papel === "anciao" || papel === "pastor" ? { pedido_anciao_em: null } : {}) })
+      .eq("id", alvo.id);
+    if (error) return { erro: "Não foi possível mudar o papel." };
+  }
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function removerLider(form: FormData) {
