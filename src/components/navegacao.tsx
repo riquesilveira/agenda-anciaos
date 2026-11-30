@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/departamentos", rotulo: "Departamentos", curto: "Deptos", icone: Users },
 ];
 
-/** Membro (só leitura) não gere departamentos. */
+/** Membro (só leitura) não gere departamentos. `escalas`: para onde a aba Escalas leva (membro: o 1º ministério dele). */
 const links = (soLeitura?: boolean) => (soLeitura ? LINKS.filter((l) => l.href !== "/departamentos") : LINKS);
 
 /** Evento, nova programação e "Minhas" contam como "Calendário". */
@@ -34,7 +34,7 @@ function Contador({ n, flutuante }: { n: number; flutuante?: boolean }) {
 }
 
 /** Menu do topo (telas maiores). */
-export function NavTopo({ novidades, soLeitura }: { novidades: number; soLeitura?: boolean }) {
+export function NavTopo({ novidades, soLeitura, escalas }: { novidades: number; soLeitura?: boolean; escalas?: string }) {
   const caminho = usePathname();
   return (
     <nav className="hidden gap-1 sm:flex">
@@ -43,7 +43,7 @@ export function NavTopo({ novidades, soLeitura }: { novidades: number; soLeitura
         return (
           <Link
             key={href}
-            href={href}
+            href={href === "/escalas" && escalas ? escalas : href}
             aria-current={ativo ? "page" : undefined}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors ${
               ativo ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-100"
@@ -59,7 +59,7 @@ export function NavTopo({ novidades, soLeitura }: { novidades: number; soLeitura
 }
 
 /** Barra inferior (celular). */
-export function NavInferior({ novidades, soLeitura }: { novidades: number; soLeitura?: boolean }) {
+export function NavInferior({ novidades, soLeitura, escalas }: { novidades: number; soLeitura?: boolean; escalas?: string }) {
   const caminho = usePathname();
   return (
     <nav
@@ -71,7 +71,7 @@ export function NavInferior({ novidades, soLeitura }: { novidades: number; soLei
         return (
           <Link
             key={href}
-            href={href}
+            href={href === "/escalas" && escalas ? escalas : href}
             aria-current={ativo ? "page" : undefined}
             className={`relative flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] transition-colors ${
               ativo ? "font-semibold text-indigo-700" : "text-slate-500 active:text-slate-800"

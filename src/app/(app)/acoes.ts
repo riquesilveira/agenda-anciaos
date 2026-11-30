@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { detectarConflitos, type Conflito } from "@/lib/conflitos";
 import { exigirPerfil } from "@/lib/sessao";
-import { listarDepartamentos, listarProgramacoes } from "@/lib/consultas";
+import { listarDepartamentos, listarProgramacoes, meusMinisterios } from "@/lib/consultas";
 import { notificarNovaProgramacao } from "@/lib/notificacoes";
 import { enviarPush } from "@/lib/push";
 import { departamentosParaCriar, ehLideranca, MAX_LIDERES } from "@/lib/permissoes";
@@ -446,6 +446,25 @@ export async function alterarLideranca(form: FormData): Promise<{ erro?: string 
       .update({ papel, ...(papel === "anciao" || papel === "pastor" ? { pedido_anciao_em: null } : {}) })
       .eq("id", alvo.id);
     if (error) return { erro: "Não foi possível mudar o papel." };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Membro escolhe os ministérios em que serve (só os próprios; RLS confere a igreja). */
+export async function salvarMeusMinisterios(form: FormData): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  const escolhidos = [...new Set(form.getAll("ministerio_id").map(String))];
+  if (!escolhidos.length) return { erro: "Marque pelo menos um ministério." };
+  const atuais = await meusMinisterios(supabase, perfil.id);
+  const sair = [...atuais].filter((id) => !escolhidos.includes(id));
+  const entrar = escolhidos.filter((id) => !atuais.has(id));
+  if (sair.length) await supabase.from("perfil_ministerios").delete().eq("perfil_id", perfil.id).in("departamento_id", sair);
+  if (entrar.length) {
+    const { error } = await supabase
+      .from("perfil_ministerios")
+      .insert(entrar.map((departamento_id) => ({ perfil_id: perfil.id, departamento_id })));
+    if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   }
   revalidatePath("/", "layout");
   return {};

@@ -105,6 +105,16 @@ export default async function PaginaDepartamentos() {
     .sort((a, b) => b.entrou_pelo_link_em!.localeCompare(a.entrou_pelo_link_em!));
   // Líderes e membros (ancião/pastor não se alteram por aqui).
   const equipe = todos.filter((p) => p.papel === "lider" || p.papel === "membro");
+  // Ministérios que cada membro marcou (RLS: liderança vê os da igreja).
+  const { data: ministerios } = podeGerir
+    ? await supabase.from("perfil_ministerios").select("perfil_id, departamento_id")
+    : { data: [] };
+  const ministeriosDe = (id: string) =>
+    (ministerios ?? [])
+      .filter((m) => m.perfil_id === id)
+      .map((m) => departamentos.find((d) => d.id === m.departamento_id)?.nome)
+      .filter(Boolean)
+      .join(", ");
   const depsDe = (id: string) => departamentos.filter((d) => d.lideres?.some((l) => l.perfil_id === id)).map((d) => d.nome);
 
   return (
@@ -178,7 +188,10 @@ export default async function PaginaDepartamentos() {
                 <Avatar nome={p.nome} foto={p.foto_url} tamanho={28} />
                 <span className="font-medium">{p.nome}</span>
                 {p.papel === "membro" ? (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">membro · só vê</span>
+                  <>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">membro · só vê</span>
+                    {ministeriosDe(p.id) && <span className="text-slate-500">{ministeriosDe(p.id)}</span>}
+                  </>
                 ) : (
                   <span className="text-slate-500">{depsDe(p.id).join(", ") || "sem departamento"}</span>
                 )}

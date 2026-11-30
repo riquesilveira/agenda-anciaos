@@ -70,6 +70,12 @@ export interface Perfil {
   master: boolean;
 }
 
+/** Ministério em que um membro (associado com conta) serve; só organiza o que ele vê. */
+export interface PerfilMinisterio {
+  perfil_id: string;
+  departamento_id: string;
+}
+
 /** Líder (com login) de um departamento. */
 export interface LiderDepartamento {
   perfil_id: string;

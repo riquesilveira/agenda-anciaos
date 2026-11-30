@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { BotaoGoogle } from "@/components/botao-google";
 import { CampoSenha } from "@/components/campo-senha";
+import { EscolherMinisterios } from "@/components/escolher-ministerios";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { completarEntradaGoogle, entrarPeloLink } from "./acoes";
 import { MAX_LIDERES } from "@/lib/permissoes";
@@ -227,6 +228,21 @@ export function FormEntrada({
               + Lidero outro departamento
             </button>
           )}
+        </div>
+      )}
+
+      {membro && (
+        <div>
+          <span className="rotulo">Em quais ministérios você serve?</span>
+          {igrejaId ? (
+            <EscolherMinisterios key={igrejaId} departamentos={departamentos} />
+          ) : (
+            <p className="text-sm text-slate-500">Escolha primeiro a igreja.</p>
+          )}
+          <p className="mt-1.5 text-xs text-slate-500">
+            Marque um ou mais. Eles aparecem primeiro nas suas escalas; dá para
+            mudar depois em Minha conta.
+          </p>
         </div>
       )}
 

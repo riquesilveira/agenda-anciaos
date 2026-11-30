@@ -13,6 +13,7 @@ export function AbasEscalas({
   comEquipe,
   editaveis,
   podeAbrirOutros,
+  meus,
 }: {
   ativa: string; // "pregacao" ou id do departamento
   departamentos: Departamento[];
@@ -20,9 +21,13 @@ export function AbasEscalas({
   editaveis: Set<string>;
   /** Anciãos/pastor: menu para começar a escala de qualquer departamento. */
   podeAbrirOutros: boolean;
+  /** Membro: só os ministérios que ele marcou ficam nas abas; os outros (com equipe) vão para o menu. */
+  meus?: Set<string>;
 }) {
-  const visiveis = departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa);
-  const outros = departamentos.filter((d) => !visiveis.includes(d));
+  const visiveis = meus
+    ? departamentos.filter((d) => meus.has(d.id) || d.id === ativa)
+    : departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa);
+  const outros = departamentos.filter((d) => !visiveis.includes(d) && (!meus || comEquipe.has(d.id)));
   const classe = (on: boolean) =>
     `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
       on ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-100"
@@ -41,10 +46,10 @@ export function AbasEscalas({
       ))}
     </nav>
       {/* Fora da área que rola: senão a lista aberta fica cortada/escondida */}
-      {podeAbrirOutros && outros.length > 0 && (
+      {(podeAbrirOutros || meus) && outros.length > 0 && (
         <details className="relative shrink-0">
           <summary className="flex h-full cursor-pointer list-none items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm whitespace-nowrap text-indigo-700 shadow-sm hover:bg-indigo-50">
-            <Plus size={15} /> <span className="hidden sm:inline">Outro departamento</span><span className="sm:hidden">Outro</span>
+            <Plus size={15} /> <span className="hidden sm:inline">{meus ? "Outros ministérios" : "Outro departamento"}</span><span className="sm:hidden">Outro</span>
           </summary>
           <ul className="absolute right-0 z-30 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
             {outros.map((d) => (

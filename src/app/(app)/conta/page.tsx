@@ -7,9 +7,15 @@ import { sair } from "../acoes";
 import { FormPerfil } from "./form-perfil";
 import { FormSenha } from "./form-senha";
 import { FotoPerfil } from "./foto-perfil";
+import { MeusMinisterios } from "./meus-ministerios";
+import { listarDepartamentos, meusMinisterios } from "@/lib/consultas";
 
 export default async function MinhaConta() {
-  const { perfil } = await exigirPerfil();
+  const { supabase, perfil } = await exigirPerfil();
+  const membro = perfil.papel === "membro";
+  const [departamentos, meus] = membro
+    ? await Promise.all([listarDepartamentos(supabase), meusMinisterios(supabase, perfil.id)])
+    : [[], new Set<string>()];
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
@@ -33,6 +39,13 @@ export default async function MinhaConta() {
         <FotoPerfil id={perfil.id} nome={perfil.nome} foto={perfil.foto_url} />
         <p className="text-xs text-slate-500">Aparece no topo do site e para a equipe. A foto é reduzida no seu celular antes de enviar.</p>
       </section>
+
+      {membro && (
+        <MeusMinisterios
+          departamentos={departamentos.map((d) => ({ id: d.id, nome: d.nome, sigla: d.sigla }))}
+          marcados={[...meus]}
+        />
+      )}
 
       <FormPerfil perfil={perfil} comoAparece={tratamento(perfil)} />
 

@@ -566,6 +566,39 @@ begin
   delete from departamento_lideres where departamento_id = d and perfil_id = '70000000-0000-0000-0000-000000000007';
 end $$;
 
+-- Ministérios do membro: só os próprios, só da própria igreja.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '60000000-0000-0000-0000-000000000006', false);
+do $$
+declare n int;
+begin
+  insert into perfil_ministerios (perfil_id, departamento_id) values (auth.uid(), 'd1000000-0000-0000-0000-000000000001');
+  select count(*) into n from perfil_ministerios;
+  assert n = 1, 'membro deveria ver o próprio ministério';
+  begin
+    insert into perfil_ministerios (perfil_id, departamento_id) values ('30000000-0000-0000-0000-000000000003', 'd1000000-0000-0000-0000-000000000001');
+    raise exception 'FALHOU: membro escolheu ministério por outra pessoa';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into perfil_ministerios (perfil_id, departamento_id) values (auth.uid(), 'd0000000-0000-0000-0000-00000000000b');
+    raise exception 'FALHOU: membro entrou em ministério de outra igreja';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+-- Líder da igreja vê quem serve na equipe.
+select set_config('request.jwt.claim.sub', '30000000-0000-0000-0000-000000000003', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from perfil_ministerios where perfil_id = '60000000-0000-0000-0000-000000000006';
+  assert n = 1, 'líder deveria ver os ministérios dos membros da igreja';
+  delete from perfil_ministerios where perfil_id = '60000000-0000-0000-0000-000000000006';
+  get diagnostics n = row_count;
+  assert n = 0, 'líder não tira ministério de outra pessoa';
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;

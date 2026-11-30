@@ -101,6 +101,7 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
     contasDoAuth(db),
   ]);
   const { data: todosDeps } = await db.from("departamentos").select("id, nome, igreja_id").order("nome");
+  const { data: ministerios } = await db.from("perfil_ministerios").select("perfil_id, departamento_id");
 
   const nomeIgreja = new Map((igrejas ?? []).map((i) => [i.id, i.nome as string]));
   const vinculos = (lideres ?? []) as unknown as { perfil_id: string; departamento_id: string; departamento: { nome: string } | null }[];
@@ -110,6 +111,12 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
     depsDe.set(l.perfil_id, [...(depsDe.get(l.perfil_id) ?? []), l.departamento.nome]);
   }
   const nomePerfil = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  // Membros: ministérios que marcaram (aparecem no lugar dos departamentos que lideram).
+  const nomeDep = new Map((todosDeps ?? []).map((d) => [d.id, d.nome as string]));
+  for (const m of ministerios ?? []) {
+    const nome = nomeDep.get(m.departamento_id);
+    if (nome) depsDe.set(m.perfil_id, [...(depsDe.get(m.perfil_id) ?? []), nome]);
+  }
   // Para o "Alterar": departamentos da igreja da pessoa, com os outros líderes de cada um.
   const departamentosPara = (pessoa: Linha): DepartamentoParaLideranca[] =>
     (todosDeps ?? [])

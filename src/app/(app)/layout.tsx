@@ -22,6 +22,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { data: igrejas } = await supabase.rpc("minhas_igrejas");
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const soLeitura = perfil.papel === "membro";
+  // Membro: a aba Escalas abre direto no primeiro ministério que ele marcou.
+  const { data: primeiro } = soLeitura
+    ? await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
+    : { data: null };
+  const escalas = primeiro ? `/escalas/d/${primeiro.departamento_id}` : undefined;
 
   return (
     <div className="min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
@@ -34,7 +39,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
               <span className="text-indigo-700">7</span>Líder
             </span>
           </Link>
-          <NavTopo novidades={novidades ?? 0} soLeitura={soLeitura} />
+          <NavTopo novidades={novidades ?? 0} soLeitura={soLeitura} escalas={escalas} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
             {perfil.master && (
@@ -63,7 +68,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       {!soLeitura && <BotaoNova />}
 
       {/* Navegação inferior no celular */}
-      <NavInferior novidades={novidades ?? 0} soLeitura={soLeitura} />
+      <NavInferior novidades={novidades ?? 0} soLeitura={soLeitura} escalas={escalas} />
     </div>
   );
 }

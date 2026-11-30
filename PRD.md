@@ -25,7 +25,7 @@ dos departamentos pelos quais é responsável:
 | 3 anciãos | Login. Veem tudo, cadastram e editam qualquer programação. Recebem o resumo dos seus departamentos. |
 | Pastor | Login. Igual aos anciãos e recebe o resumo de todos os departamentos. |
 | Líderes de departamento | Login por convite (link enviado pelo ancião no WhatsApp). Veem o calendário todo, mas só criam/editam/excluem programações locais dos departamentos que lideram. Sem aprovação. No máximo 2 líderes por departamento (líder + co-líder), garantido no banco. |
-| Membros (associados das equipes) | Conta própria pelo link de entrada ("Faço parte de uma equipe"). Só veem a agenda e as escalas; não alteram nada nem veem o WhatsApp/link pessoal da equipe. Aparecem em Departamentos › Entraram pelo link, onde o ancionato pode remover. |
+| Membros (associados das equipes) | Conta própria pelo link de entrada ("Faço parte de uma equipe"). Só veem a agenda e as escalas; não alteram nada nem veem o WhatsApp/link pessoal da equipe. No cadastro marcam os ministérios em que servem (`perfil_ministerios`): a aba Escalas abre neles e os outros ficam em "Outros ministérios"; mudam em Minha conta. Aparecem em Departamentos › Entraram pelo link, onde o ancionato pode remover. |
 | Dono do 7Líder | `perfis.master`: vê o painel `/master` com todas as pessoas cadastradas em todas as igrejas (papel, igreja, departamentos, cadastro, último acesso, notificações). |
 
 O pastor atende outras igrejas do distrito, mas a v1 é **só a Igreja do

@@ -7,7 +7,7 @@ import { NovoPregadorRapido } from "@/components/novo-pregador-rapido";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, nomeDaIgreja } from "@/lib/consultas";
+import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, meusMinisterios, nomeDaIgreja } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
@@ -47,6 +47,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       comEquipe={comEquipe}
       editaveis={new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id))}
       podeAbrirOutros={lideranca}
+      meus={perfil.papel === "membro" ? await meusMinisterios(supabase, perfil.id) : undefined}
     />
   );
   // Legenda: sigla de cada ancião e o sinal de "sem responsável".
