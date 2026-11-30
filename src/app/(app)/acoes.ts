@@ -729,7 +729,7 @@ export async function trocarPessoaDia(id: string, membroId: string): Promise<{ e
   if (count) return { erro: "Essa pessoa já está neste dia." };
   const { data, error } = await supabase
     .from("escala_dia_pessoas")
-    .update({ membro_id: membroId, avisado_em: null, resposta: null, respondido_em: null, lembrete_enviado_em: null })
+    .update({ membro_id: membroId, avisado_em: null, resposta: null, respondido_em: null, lembrete_enviado_em: null, conta_avisada_em: null })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) return { erro: "Não foi possível trocar. Só o líder deste departamento (ou um ancião) pode alterar." };

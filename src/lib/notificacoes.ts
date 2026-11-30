@@ -31,7 +31,16 @@ export async function notificarNovaProgramacao(programacaoId: string) {
       .eq("igreja_id", p.igreja_id)
       .returns<Pick<Perfil, "id" | "nome" | "email" | "papel" | "tratamento">[]>();
     const autor = pessoas?.find((x) => x.id === p.criado_por);
-    const destinatarios = (pessoas ?? []).filter((x) => x.id !== p.criado_por);
+    // Membro (associado com conta) só recebe as programações dos ministérios que marcou.
+    const membros = (pessoas ?? []).filter((x) => x.papel === "membro").map((x) => x.id);
+    const { data: ministerios } =
+      membros.length && p.departamento_id
+        ? await db.from("perfil_ministerios").select("perfil_id").eq("departamento_id", p.departamento_id).in("perfil_id", membros)
+        : { data: [] as { perfil_id: string }[] };
+    const servemAqui = new Set((ministerios ?? []).map((m) => m.perfil_id));
+    const destinatarios = (pessoas ?? []).filter(
+      (x) => x.id !== p.criado_por && (x.papel !== "membro" || servemAqui.has(x.id)),
+    );
 
     await enviarPush(
       destinatarios.map((x) => x.id),

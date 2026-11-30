@@ -179,6 +179,9 @@ export interface EscalaDiaPessoa {
   respondido_em: string | null;
   /** Quando o lembrete automático (notificação) foi entregue. */
   lembrete_enviado_em: string | null;
+  /** Quando a conta do associado (membro com o mesmo WhatsApp) foi avisada de que está na escala. */
+  conta_avisada_em: string | null;
+  created_at: string;
   membro?: MembroDepartamento | null;
 }
 

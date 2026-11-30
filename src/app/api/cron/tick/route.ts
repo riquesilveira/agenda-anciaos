@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FUSO, hojeISO, somarDias } from "@/lib/datas";
-import { lembreteAssociado, lembretesDeVespera, type PendentesDoDepartamento } from "@/lib/escalas";
+import { avisoEscalado, contasDosAssociados, lembreteAssociado, lembretesDeVespera, type PendentesDoDepartamento } from "@/lib/escalas";
 import { enviarPush, enviarPushMembro } from "@/lib/push";
 import { porDoSol } from "@/lib/por-do-sol";
 import { mensagemSemanaAnciao } from "@/lib/semana";
@@ -31,7 +31,10 @@ export async function GET() {
   // Sábado depois do pôr do sol (Londrina): "Feliz semana" para o ancião da semana.
   const semana = new Date(`${hoje}T12:00:00Z`).getUTCDay() === 6 && hora * 60 + minuto >= porDoSol(hoje) ? await felizSemana(db, hoje) : null;
 
-  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana });
+  // Quem tem conta (membro) e acabou de ser escalado recebe "você está na escala".
+  const escalados = await avisarEscalados(db, hoje);
+
+  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados });
 
   const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA, dia: hoje });
   if (jaFoi) return NextResponse.json({ ok: true, jaExecutado: hoje });
@@ -40,7 +43,7 @@ export async function GET() {
   const { data: dias, error } = await db
     .from("escala_dias")
     .select(
-      "data, horario, titulo, departamento:departamentos(id, nome, anciao_id, lideres:departamento_lideres(perfil_id)), pessoas:escala_dia_pessoas(id, avisado_em, resposta, lembrete_enviado_em, membro:departamento_membros(id, nome, token, lembretes_ativos_em))",
+      "data, horario, titulo, departamento:departamentos(id, nome, anciao_id, lideres:departamento_lideres(perfil_id)), pessoas:escala_dia_pessoas(id, avisado_em, resposta, lembrete_enviado_em, membro:departamento_membros(id, nome, token, whatsapp, lembretes_ativos_em, departamento:departamentos(igreja_id)))",
     )
     .eq("data", amanha);
   if (error) {
@@ -59,21 +62,38 @@ export async function GET() {
       avisado_em: string | null;
       resposta: string | null;
       lembrete_enviado_em: string | null;
-      membro: { id: string; nome: string; token: string; lembretes_ativos_em: string | null } | null;
+      membro: {
+        id: string;
+        nome: string;
+        token: string;
+        whatsapp: string | null;
+        lembretes_ativos_em: string | null;
+        departamento: { igreja_id: string } | null;
+      } | null;
     }[];
   };
   const linhas = (dias ?? []) as unknown as Linha[];
 
-  // 1. Lembrete automático para quem ativou no link pessoal.
+  // 1. Lembrete automático para quem ativou no link pessoal ou tem conta (membro com o mesmo WhatsApp).
+  const contas = await contasDe(
+    db,
+    linhas.flatMap((d) =>
+      d.pessoas.flatMap((p) =>
+        p.membro?.departamento ? [{ id: p.membro.id, whatsapp: p.membro.whatsapp, igreja_id: p.membro.departamento.igreja_id }] : [],
+      ),
+    ),
+  );
   let associados = 0;
   for (const d of linhas) {
     if (!d.departamento) continue;
     for (const p of d.pessoas) {
-      if (!p.membro?.lembretes_ativos_em || p.lembrete_enviado_em || p.resposta) continue;
-      const enviados = await enviarPushMembro(
-        p.membro.id,
-        lembreteAssociado({ nome: p.membro.nome, dia: d, departamento: d.departamento.nome, token: p.membro.token, hoje }),
-      );
+      if (!p.membro || p.lembrete_enviado_em || p.resposta) continue;
+      const contasDoMembro = contas.get(p.membro.id) ?? [];
+      if (!p.membro.lembretes_ativos_em && !contasDoMembro.length) continue;
+      const lembrete = lembreteAssociado({ nome: p.membro.nome, dia: d, departamento: d.departamento.nome, token: p.membro.token, hoje });
+      const enviados =
+        (p.membro.lembretes_ativos_em ? await enviarPushMembro(p.membro.id, lembrete) : 0) +
+        (contasDoMembro.length ? await enviarPush(contasDoMembro, lembrete) : 0);
       if (!enviados) continue;
       associados++;
       const agoraISO = new Date().toISOString();
@@ -158,4 +178,60 @@ async function felizSemana(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
   }
   await db.from("execucoes_agendadas").update({ resultado: { inicio, enviados } }).eq("tarefa", TAREFA_SEMANA).eq("dia", hoje);
   return { inicio, enviados };
+}
+
+/** Contas (perfis) dos associados, ligadas pelo WhatsApp dentro da mesma igreja. */
+async function contasDe(db: ReturnType<typeof supabaseAdmin>, associados: { id: string; whatsapp: string | null; igreja_id: string }[]) {
+  const igrejas = [...new Set(associados.map((a) => a.igreja_id))];
+  if (!igrejas.length) return new Map<string, string[]>();
+  const { data: perfis } = await db.from("perfis").select("id, whatsapp, igreja_id").in("igreja_id", igrejas).not("whatsapp", "is", null);
+  return contasDosAssociados(associados, perfis ?? []);
+}
+
+/**
+ * A cada tick: quem foi escalado há pelo menos 5 minutos (dá tempo do líder
+ * terminar de montar) e tem conta recebe "você está na escala". Marca
+ * conta_avisada_em em todos os lidos, com ou sem conta, para não reler.
+ */
+async function avisarEscalados(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
+  const limite = new Date(Date.now() - 5 * 60_000).toISOString();
+  const { data, error } = await db
+    .from("escala_dia_pessoas")
+    .select(
+      "id, funcao, dia:escala_dias(data, horario, titulo, departamento:departamentos(id, nome)), membro:departamento_membros(id, whatsapp, departamento:departamentos(igreja_id))",
+    )
+    .is("conta_avisada_em", null)
+    .lt("created_at", limite)
+    .limit(300);
+  if (error) {
+    console.error("Aviso de escalado: falha ao ler", error);
+    return { erro: true };
+  }
+  type Pendente = {
+    id: string;
+    funcao: string | null;
+    dia: { data: string; horario: string | null; titulo: string | null; departamento: { id: string; nome: string } | null } | null;
+    membro: { id: string; whatsapp: string | null; departamento: { igreja_id: string } | null } | null;
+  };
+  const pendentes = (data ?? []) as unknown as Pendente[];
+  if (!pendentes.length) return { avisados: 0 };
+
+  const contas = await contasDe(
+    db,
+    pendentes.flatMap((p) => (p.membro?.departamento ? [{ id: p.membro.id, whatsapp: p.membro.whatsapp, igreja_id: p.membro.departamento.igreja_id }] : [])),
+  );
+  let avisados = 0;
+  for (const p of pendentes) {
+    const ids = p.membro ? contas.get(p.membro.id) : undefined;
+    if (!ids?.length || !p.dia?.departamento || p.dia.data < hoje) continue;
+    if (await enviarPush(ids, avisoEscalado({ dia: p.dia, departamento: p.dia.departamento, funcao: p.funcao, hoje }))) avisados++;
+  }
+  await db
+    .from("escala_dia_pessoas")
+    .update({ conta_avisada_em: new Date().toISOString() })
+    .in(
+      "id",
+      pendentes.map((p) => p.id),
+    );
+  return { avisados };
 }

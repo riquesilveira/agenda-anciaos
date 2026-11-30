@@ -36,6 +36,7 @@ export function CalendarioInterativo({
   programacoesIniciais,
   departamentos,
   meusDeps,
+  rotuloMeus,
   hoje,
   podeCriar,
   lideranca,
@@ -46,6 +47,7 @@ export function CalendarioInterativo({
   programacoesIniciais: Programacao[];
   departamentos: Departamento[];
   meusDeps: string[];
+  rotuloMeus?: string;
   hoje: string;
   podeCriar: boolean;
   /** Anciãos/pastor: podem excluir qualquer programação da própria igreja. */
@@ -180,7 +182,7 @@ export function CalendarioInterativo({
       })}
     </nav>
   );
-  const filtroDep = <FiltroDepartamento departamentos={departamentos} valor={dep} aoMudar={(v) => (setDep(v), setDia(null))} />;
+  const filtroDep = <FiltroDepartamento departamentos={departamentos} rotuloMeus={rotuloMeus} valor={dep} aoMudar={(v) => (setDep(v), setDia(null))} />;
 
   return (
     <>

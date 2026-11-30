@@ -114,7 +114,7 @@ export function QuadroEscala({
     const tmpPessoa = `tmp-${Date.now()}`;
     const existente = porData.get(data)?.[0];
     const tmpDia = existente?.id ?? `tmp-dia-${data}`;
-    const pessoa: EscalaDiaPessoa = { id: tmpPessoa, escala_dia_id: tmpDia, membro_id: membroId, funcao: null, avisado_em: null, ordem: 999, resposta: null, respondido_em: null, lembrete_enviado_em: null, membro };
+    const pessoa: EscalaDiaPessoa = { id: tmpPessoa, escala_dia_id: tmpDia, membro_id: membroId, funcao: null, avisado_em: null, ordem: 999, resposta: null, respondido_em: null, lembrete_enviado_em: null, conta_avisada_em: null, created_at: new Date().toISOString(), membro };
     setDias((ds) =>
       existente
         ? ds.map((d) => (d.id === existente.id ? { ...d, pessoas: [...(d.pessoas ?? []), pessoa] } : d))

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   aplicarModelo,
   fotosDosMembros,
@@ -9,8 +9,7 @@ import {
   mensagemLinkLembretes,
   quandoE,
   responsaveisDoDepartamento,
-  textoEscalaWhatsapp,
-} from "../escalas";
+  textoEscalaWhatsapp, avisoEscalado, contasDosAssociados } from "../escalas";
 
 it("quandoE", () => {
   expect(quandoE("2026-12-05", "2026-12-05")).toBe("hoje");
@@ -148,4 +147,37 @@ it("foto do associado vem da conta da pessoa", () => {
     perfis,
   );
   expect(Object.fromEntries(fotos)).toEqual({ "1": "h.jpg", "3": "j.jpg" });
+});
+
+describe("contasDosAssociados", () => {
+  it("liga o associado à conta com o mesmo WhatsApp na mesma igreja", () => {
+    const mapa = contasDosAssociados(
+      [
+        { id: "a1", whatsapp: "(43) 99999-0001", igreja_id: "i1" },
+        { id: "a2", whatsapp: "43 99999-0002", igreja_id: "i1" },
+        { id: "a3", whatsapp: null, igreja_id: "i1" },
+      ],
+      [
+        { id: "p1", whatsapp: "+55 43 99999-0001", igreja_id: "i1" },
+        { id: "p2", whatsapp: "43999990002", igreja_id: "i2" }, // outra igreja
+      ],
+    );
+    expect(mapa.get("a1")).toEqual(["p1"]);
+    expect(mapa.has("a2")).toBe(false);
+    expect(mapa.has("a3")).toBe(false);
+  });
+});
+
+describe("avisoEscalado", () => {
+  it("diz o ministério, o dia e a função, e leva para a escala do mês", () => {
+    const n = avisoEscalado({
+      dia: { data: "2026-12-05", horario: "09:00:00", titulo: "Culto" },
+      departamento: { id: "d1", nome: "Música" },
+      funcao: "Teclado",
+      hoje: "2026-12-01",
+    });
+    expect(n.titulo).toBe("Você está na escala de Música");
+    expect(n.corpo).toContain("Teclado");
+    expect(n.url).toBe("/escalas/d/d1?mes=2026-12");
+  });
 });

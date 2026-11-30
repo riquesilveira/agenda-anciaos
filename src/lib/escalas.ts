@@ -195,3 +195,45 @@ export function fotosDosMembros(
   }
   return saida;
 }
+
+/**
+ * Associado da equipe -> contas (perfis) da mesma igreja com o mesmo WhatsApp.
+ * É assim que quem entrou como membro recebe no celular os avisos da própria escala.
+ */
+export function contasDosAssociados(
+  associados: { id: string; whatsapp: string | null; igreja_id: string }[],
+  perfis: { id: string; whatsapp: string | null; igreja_id: string }[],
+): Map<string, string[]> {
+  const porZap = new Map<string, string[]>();
+  for (const p of perfis) {
+    const zap = normalizarWhatsapp(p.whatsapp);
+    if (!zap) continue;
+    const chave = `${p.igreja_id}|${zap}`;
+    porZap.set(chave, [...(porZap.get(chave) ?? []), p.id]);
+  }
+  const resultado = new Map<string, string[]>();
+  for (const a of associados) {
+    const zap = normalizarWhatsapp(a.whatsapp);
+    const contas = zap ? porZap.get(`${a.igreja_id}|${zap}`) : undefined;
+    if (contas?.length) resultado.set(a.id, contas);
+  }
+  return resultado;
+}
+
+/** Notificação para a conta de quem acabou de ser escalado. */
+export function avisoEscalado(opcoes: {
+  dia: Pick<EscalaDia, "data" | "horario" | "titulo">;
+  departamento: { id: string; nome: string };
+  funcao: string | null;
+  hoje: string;
+}) {
+  const { dia, departamento, funcao, hoje } = opcoes;
+  const detalhes = [dia.titulo, dia.horario ? `às ${horaCurta(dia.horario)}` : null, funcao].filter(Boolean).join(" · ");
+  const quando = quandoE(dia.data, hoje);
+  return {
+    titulo: `Você está na escala de ${departamento.nome}`,
+    corpo: `${maiusculaInicial(quando)}${detalhes ? `: ${detalhes}` : ""}.`,
+    url: `/escalas/d/${departamento.id}?mes=${dia.data.slice(0, 7)}`,
+    tag: `escalado-${departamento.id}-${dia.data}`,
+  };
+}

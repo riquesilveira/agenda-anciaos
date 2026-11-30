@@ -1,6 +1,6 @@
 import { addMonths, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { NovoEventoRapido } from "@/components/novo-evento-rapido";
-import { listarDepartamentos, listarProgramacoes } from "@/lib/consultas";
+import { listarDepartamentos, listarProgramacoes, meusMinisterios } from "@/lib/consultas";
 import { hojeISO } from "@/lib/datas";
 import { departamentosParaCriar, ehLideranca } from "@/lib/permissoes";
 import { exigirPerfil } from "@/lib/sessao";
@@ -28,9 +28,11 @@ export default async function PaginaCalendario({
   const [departamentos, programacoes] = await Promise.all([listarDepartamentos(supabase), listarProgramacoes(supabase, de, ate)]);
 
   // "meus": departamentos que a pessoa acompanha (ancião responsável) ou lidera.
-  const meusDeps = departamentos
-    .filter((d) => d.anciao_id === perfil.id || d.lideres?.some((l) => l.perfil_id === perfil.id))
-    .map((d) => d.id);
+  // Membro: os ministérios em que serve.
+  const meusDeps =
+    perfil.papel === "membro"
+      ? [...(await meusMinisterios(supabase, perfil.id))]
+      : departamentos.filter((d) => d.anciao_id === perfil.id || d.lideres?.some((l) => l.perfil_id === perfil.id)).map((d) => d.id);
   const podeCriarEm = departamentosParaCriar(perfil, departamentos);
   const soLocal = perfil.papel === "lider";
   // membro (associado com conta) só vê; não cria nada.
@@ -45,6 +47,7 @@ export default async function PaginaCalendario({
         programacoesIniciais={programacoes}
         departamentos={departamentos}
         meusDeps={meusDeps}
+        rotuloMeus={perfil.papel === "membro" ? "Meus ministérios" : "Meus departamentos"}
         hoje={hoje}
         podeCriar={podeCriar}
         lideranca={ehLideranca(perfil)}
