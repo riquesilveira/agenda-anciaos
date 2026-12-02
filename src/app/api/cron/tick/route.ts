@@ -4,7 +4,9 @@ import { avisoEscalado, contasDosAssociados, lembreteAssociado, lembretesDeVespe
 import { enviarPush, enviarPushMembro } from "@/lib/push";
 import { porDoSol } from "@/lib/por-do-sol";
 import { mensagemSemanaAnciao } from "@/lib/semana";
+import { emailAtivo, enviarEmail, htmlAvisoEscala } from "@/lib/email/enviar";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
+import { URL_SITE } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,7 @@ export async function GET() {
   const { data: dias, error } = await db
     .from("escala_dias")
     .select(
-      "data, horario, titulo, departamento:departamentos(id, nome, anciao_id, lideres:departamento_lideres(perfil_id)), pessoas:escala_dia_pessoas(id, avisado_em, resposta, lembrete_enviado_em, membro:departamento_membros(id, nome, token, whatsapp, lembretes_ativos_em, departamento:departamentos(igreja_id)))",
+      "data, horario, titulo, departamento:departamentos(id, nome, anciao_id, lideres:departamento_lideres(perfil_id, perfil:perfis(email))), pessoas:escala_dia_pessoas(id, avisado_em, resposta, lembrete_enviado_em, membro:departamento_membros(id, nome, token, whatsapp, email, lembretes_ativos_em, departamento:departamentos(igreja_id)))",
     )
     .eq("data", amanha);
   if (error) {
@@ -56,7 +58,12 @@ export async function GET() {
     data: string;
     horario: string | null;
     titulo: string | null;
-    departamento: { id: string; nome: string; anciao_id: string | null; lideres: { perfil_id: string }[] } | null;
+    departamento: {
+      id: string;
+      nome: string;
+      anciao_id: string | null;
+      lideres: { perfil_id: string; perfil: { email: string } | null }[];
+    } | null;
     pessoas: {
       id: string;
       avisado_em: string | null;
@@ -67,6 +74,7 @@ export async function GET() {
         nome: string;
         token: string;
         whatsapp: string | null;
+        email: string | null;
         lembretes_ativos_em: string | null;
         departamento: { igreja_id: string } | null;
       } | null;
@@ -88,12 +96,21 @@ export async function GET() {
     if (!d.departamento) continue;
     for (const p of d.pessoas) {
       if (!p.membro || p.lembrete_enviado_em || p.resposta) continue;
-      const contasDoMembro = contas.get(p.membro.id) ?? [];
-      if (!p.membro.lembretes_ativos_em && !contasDoMembro.length) continue;
+      const contasDoMembro = contas.porAssociado.get(p.membro.id) ?? [];
+      const emails = emailsDe(p.membro.email, contasDoMembro, contas.email);
+      if (!p.membro.lembretes_ativos_em && !contasDoMembro.length && !emails.length) continue;
       const lembrete = lembreteAssociado({ nome: p.membro.nome, dia: d, departamento: d.departamento.nome, token: p.membro.token, hoje });
       const enviados =
         (p.membro.lembretes_ativos_em ? await enviarPushMembro(p.membro.id, lembrete) : 0) +
-        (contasDoMembro.length ? await enviarPush(contasDoMembro, lembrete) : 0);
+        (contasDoMembro.length ? await enviarPush(contasDoMembro, lembrete) : 0) +
+        (await mandarEmails(emails, {
+          titulo: lembrete.titulo,
+          corpo: lembrete.corpo,
+          botao: "Confirmar presença",
+          link: `${URL_SITE}/m/${p.membro.token}`,
+          departamento: d.departamento.nome,
+          responderPara: d.departamento.lideres.flatMap((l) => (l.perfil?.email ? [l.perfil.email] : [])),
+        }));
       if (!enviados) continue;
       associados++;
       const agoraISO = new Date().toISOString();
@@ -180,12 +197,46 @@ async function felizSemana(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
   return { inicio, enviados };
 }
 
-/** Contas (perfis) dos associados, ligadas pelo WhatsApp dentro da mesma igreja. */
+/** Contas (perfis) dos associados, ligadas pelo WhatsApp dentro da mesma igreja, e o e-mail de cada conta. */
 async function contasDe(db: ReturnType<typeof supabaseAdmin>, associados: { id: string; whatsapp: string | null; igreja_id: string }[]) {
   const igrejas = [...new Set(associados.map((a) => a.igreja_id))];
-  if (!igrejas.length) return new Map<string, string[]>();
-  const { data: perfis } = await db.from("perfis").select("id, whatsapp, igreja_id").in("igreja_id", igrejas).not("whatsapp", "is", null);
-  return contasDosAssociados(associados, perfis ?? []);
+  if (!igrejas.length) return { porAssociado: new Map<string, string[]>(), email: new Map<string, string>() };
+  const { data: perfis } = await db
+    .from("perfis")
+    .select("id, whatsapp, igreja_id, email")
+    .in("igreja_id", igrejas)
+    .not("whatsapp", "is", null);
+  return {
+    porAssociado: contasDosAssociados(associados, perfis ?? []),
+    email: new Map((perfis ?? []).map((p) => [p.id as string, p.email as string])),
+  };
+}
+
+/** E-mails para avisar um associado: o da equipe e o das contas ligadas, sem repetir. */
+function emailsDe(doAssociado: string | null, contas: string[], emailDaConta: Map<string, string>): string[] {
+  const todos = [doAssociado, ...contas.map((id) => emailDaConta.get(id))].filter((e): e is string => Boolean(e));
+  return [...new Set(todos.map((e) => e.trim().toLowerCase()))];
+}
+
+/** Manda o aviso da escala por e-mail (se o e-mail estiver configurado). Devolve quantos saíram. */
+async function mandarEmails(
+  para: string[],
+  m: { titulo: string; corpo: string; botao: string; link: string; departamento: string; responderPara: string[] },
+): Promise<number> {
+  if (!para.length || !emailAtivo()) return 0;
+  const rodape = `Você recebe este aviso porque está na equipe de ${m.departamento}. Para não receber mais, fale com o líder do ministério.`;
+  const html = htmlAvisoEscala({ titulo: m.titulo, corpo: m.corpo, botao: m.botao, link: m.link, rodape });
+  const texto = `${m.titulo}\n\n${m.corpo}\n\n${m.botao}: ${m.link}\n\n${rodape}`;
+  let enviados = 0;
+  for (const email of para) {
+    try {
+      await enviarEmail(email, m.titulo, html, texto, m.responderPara);
+      enviados++;
+    } catch (e) {
+      console.error("Falha ao mandar aviso da escala por e-mail", email, e);
+    }
+  }
+  return enviados;
 }
 
 /**
@@ -198,7 +249,7 @@ async function avisarEscalados(db: ReturnType<typeof supabaseAdmin>, hoje: strin
   const { data, error } = await db
     .from("escala_dia_pessoas")
     .select(
-      "id, funcao, dia:escala_dias(data, horario, titulo, departamento:departamentos(id, nome)), membro:departamento_membros(id, whatsapp, departamento:departamentos(igreja_id))",
+      "id, funcao, dia:escala_dias(data, horario, titulo, departamento:departamentos(id, nome, lideres:departamento_lideres(perfil:perfis(email)))), membro:departamento_membros(id, token, whatsapp, email, departamento:departamentos(igreja_id))",
     )
     .is("conta_avisada_em", null)
     .lt("created_at", limite)
@@ -210,8 +261,13 @@ async function avisarEscalados(db: ReturnType<typeof supabaseAdmin>, hoje: strin
   type Pendente = {
     id: string;
     funcao: string | null;
-    dia: { data: string; horario: string | null; titulo: string | null; departamento: { id: string; nome: string } | null } | null;
-    membro: { id: string; whatsapp: string | null; departamento: { igreja_id: string } | null } | null;
+    dia: {
+      data: string;
+      horario: string | null;
+      titulo: string | null;
+      departamento: { id: string; nome: string; lideres: { perfil: { email: string } | null }[] } | null;
+    } | null;
+    membro: { id: string; token: string; whatsapp: string | null; email: string | null; departamento: { igreja_id: string } | null } | null;
   };
   const pendentes = (data ?? []) as unknown as Pendente[];
   if (!pendentes.length) return { avisados: 0 };
@@ -222,9 +278,22 @@ async function avisarEscalados(db: ReturnType<typeof supabaseAdmin>, hoje: strin
   );
   let avisados = 0;
   for (const p of pendentes) {
-    const ids = p.membro ? contas.get(p.membro.id) : undefined;
-    if (!ids?.length || !p.dia?.departamento || p.dia.data < hoje) continue;
-    if (await enviarPush(ids, avisoEscalado({ dia: p.dia, departamento: p.dia.departamento, funcao: p.funcao, hoje }))) avisados++;
+    if (!p.membro || !p.dia?.departamento || p.dia.data < hoje) continue;
+    const ids = contas.porAssociado.get(p.membro.id) ?? [];
+    const emails = emailsDe(p.membro.email, ids, contas.email);
+    if (!ids.length && !emails.length) continue;
+    const aviso = avisoEscalado({ dia: p.dia, departamento: p.dia.departamento, funcao: p.funcao, hoje });
+    const enviados =
+      (ids.length ? await enviarPush(ids, aviso) : 0) +
+      (await mandarEmails(emails, {
+        titulo: aviso.titulo,
+        corpo: aviso.corpo,
+        botao: "Ver e confirmar",
+        link: `${URL_SITE}/m/${p.membro.token}`,
+        departamento: p.dia.departamento.nome,
+        responderPara: p.dia.departamento.lideres.flatMap((l) => (l.perfil?.email ? [l.perfil.email] : [])),
+      }));
+    if (enviados) avisados++;
   }
   await db
     .from("escala_dia_pessoas")

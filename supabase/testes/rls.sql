@@ -499,6 +499,11 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
+    perform email from departamento_membros;
+    raise exception 'FALHOU: membro leu o e-mail da equipe';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     insert into programacoes (igreja_id, titulo, data) values ('00000000-0000-0000-0000-00000000000a', 'Do membro', '2026-12-20');
     raise exception 'FALHOU: membro criou programação';
   exception when insufficient_privilege then null;

@@ -159,6 +159,8 @@ export interface MembroDepartamento {
   /** Só para quem gere a equipe (contatos_da_equipe); para os outros, null. */
   whatsapp: string | null;
   ativo: boolean;
+  /** E-mail (opcional) para os avisos da escala. Só para quem gere a equipe. */
+  email?: string | null;
   /** Link pessoal do associado: /m/<token>. Só para quem gere a equipe. */
   token: string | null;
   /** Quando ativou os lembretes no celular (null = não ativou). */

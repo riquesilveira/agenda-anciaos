@@ -69,12 +69,13 @@ export async function listarMembros(supabase: SupabaseClient, departamentoId: st
       .returns<Omit<MembroDepartamento, "whatsapp" | "token">[]>(),
     supabase.rpc("contatos_da_equipe", { dep: departamentoId }),
   ]);
-  const lista = (contatos ?? []) as { id: string; whatsapp: string | null; token: string }[];
+  const lista = (contatos ?? []) as { id: string; whatsapp: string | null; token: string; email: string | null }[];
   const porId = new Map(lista.map((c) => [c.id, c]));
   return (data ?? []).map((m) => ({
     ...m,
     whatsapp: porId.get(m.id)?.whatsapp ?? null,
     token: porId.get(m.id)?.token ?? null,
+    email: porId.get(m.id)?.email ?? null,
   })) as MembroDepartamento[];
 }
 

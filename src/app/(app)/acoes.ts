@@ -616,6 +616,13 @@ async function whatsappDoAssociado(
   return prepararWhatsapp(digitado, ddd);
 }
 
+/** E-mail opcional do associado: null se vazio, false se inválido. */
+function emailDoAssociado(valor: string | null): string | null | false {
+  const email = (valor ?? "").trim().toLowerCase();
+  if (!email) return null;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : false;
+}
+
 export async function adicionarMembro(form: FormData): Promise<{ erro?: string }> {
   const { supabase, perfil } = await exigirPerfil();
   const departamentoId = texto(form, "departamento_id");
@@ -623,7 +630,9 @@ export async function adicionarMembro(form: FormData): Promise<{ erro?: string }
   if (!departamentoId || !nome) return { erro: "Informe o nome." };
   const zap = await whatsappDoAssociado(supabase, perfil, departamentoId, texto(form, "whatsapp"));
   if (zap.erro) return { erro: zap.erro };
-  const { error } = await supabase.from("departamento_membros").insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor });
+  const email = emailDoAssociado(texto(form, "email"));
+  if (email === false) return { erro: "E-mail inválido." };
+  const { error } = await supabase.from("departamento_membros").insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor, email });
   if (error) return { erro: "Não foi possível adicionar. Só o líder do departamento (ou um ancião) pode mexer na equipe." };
   revalidatePath("/escalas", "layout");
   return {};
@@ -638,7 +647,9 @@ export async function editarMembro(form: FormData): Promise<{ erro?: string }> {
   if (!membro) return { erro: "Associado não encontrado." };
   const zap = await whatsappDoAssociado(supabase, perfil, membro.departamento_id, texto(form, "whatsapp"));
   if (zap.erro) return { erro: zap.erro };
-  const { error } = await supabase.from("departamento_membros").update({ nome, whatsapp: zap.valor }).eq("id", id);
+  const email = emailDoAssociado(texto(form, "email"));
+  if (email === false) return { erro: "E-mail inválido." };
+  const { error } = await supabase.from("departamento_membros").update({ nome, whatsapp: zap.valor, email }).eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/escalas", "layout");
   return {};
