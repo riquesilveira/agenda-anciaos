@@ -20,14 +20,17 @@ async function lerFormulario(form: FormData) {
   const escolhidos = form.getAll("departamento_id").map(String);
   // "Ancionato" vem como um departamento especial na lista.
   // Membro (associado de uma equipe): só vê a agenda e as escalas.
-  const comoMembro = form.get("tipo") === "membro";
+  const tipo = form.get("tipo");
+  const comoMembro = tipo === "membro";
   const comoAnciao = !comoMembro && escolhidos.includes("__ancionato");
   // Só departamentos da igreja escolhida (conferido no banco).
   // Membro: ministérios em que serve (só organiza o que ele vê nas Escalas).
   const ministeriosEscolhidos = form.getAll("ministerio_id").map(String);
   const ministerios = comoMembro ? (igreja?.departamentos.filter((d) => ministeriosEscolhidos.includes(d.id)) ?? []) : [];
   const departamentos = comoMembro ? [] : (igreja?.departamentos.filter((d) => escolhidos.includes(d.id)) ?? []);
-  const erro = !igreja
+  const erro = tipo !== "lider" && tipo !== "membro"
+    ? "Escolha se você é líder ou participante."
+    : !igreja
     ? "Escolha a sua igreja."
     : !nome
       ? "Informe seu nome."

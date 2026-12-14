@@ -25,7 +25,7 @@ dos departamentos pelos quais é responsável:
 | 3 anciãos | Login. Veem tudo, cadastram e editam qualquer programação. Recebem o resumo dos seus departamentos. |
 | Pastor | Login. Igual aos anciãos e recebe o resumo de todos os departamentos. |
 | Líderes de departamento | Login por convite (link enviado pelo ancião no WhatsApp). Veem o calendário todo, mas só criam/editam/excluem programações locais dos departamentos que lideram. Sem aprovação. No máximo 2 líderes por departamento (líder + co-líder), garantido no banco. |
-| Membros (associados das equipes) | Conta própria pelo link de entrada ("Faço parte de uma equipe"). Só veem a agenda e as escalas; não alteram nada nem veem o WhatsApp/link pessoal da equipe. No cadastro marcam os ministérios em que servem (`perfil_ministerios`): a aba Escalas abre neles e os outros ficam em "Outros ministérios"; mudam em Minha conta. Notificações do membro: avisos de nova programação só dos ministérios dele; se o WhatsApp da conta for o mesmo do cadastro na equipe, recebe "Você está na escala" (minutos depois de escalado) e o lembrete da véspera. Na agenda, filtro "⭐ Meus ministérios". Avisos por e-mail (Resend, remetente avisos@7lider.com.br): "Você está na escala" e o lembrete da véspera vão também para o e-mail do associado (campo opcional na equipe, visível só para quem gere) e para o e-mail da conta ligada; responder vai para os líderes do ministério. Só envia com RESEND_API_KEY e EMAIL_REMETENTE no servidor. Aparecem em Departamentos › Entraram pelo link, onde o ancionato pode remover. |
+| Membros (associados das equipes) | Conta própria pelo link de entrada da igreja (escolhem "Sou participante"). Só veem a agenda e as escalas; não alteram nada nem veem o WhatsApp/link pessoal da equipe. No cadastro marcam os ministérios em que servem (`perfil_ministerios`): a aba Escalas abre neles e os outros ficam em "Outros ministérios"; mudam em Minha conta. Notificações do membro: avisos de nova programação só dos ministérios dele; se o WhatsApp da conta for o mesmo do cadastro na equipe, recebe "Você está na escala" (minutos depois de escalado) e o lembrete da véspera. Na agenda, filtro "⭐ Meus ministérios". Avisos por e-mail (Resend, remetente avisos@7lider.com.br): "Você está na escala" e o lembrete da véspera vão também para o e-mail do associado (campo opcional na equipe, visível só para quem gere) e para o e-mail da conta ligada; responder vai para os líderes do ministério. Só envia com RESEND_API_KEY e EMAIL_REMETENTE no servidor. Aparecem em Departamentos › Entraram pelo link, onde o ancionato pode remover. |
 | Dono do 7Líder | `perfis.master`: vê o painel `/master` com todas as pessoas cadastradas em todas as igrejas (papel, igreja, departamentos, cadastro, último acesso, notificações). |
 
 O pastor atende outras igrejas do distrito, mas a v1 é **só a Igreja do
@@ -152,18 +152,12 @@ botão Avisar (tabela `escala_mensagens`), com marcadores {nome}, {quando},
 {data}, {horario}, {programacao}, {funcao}, {departamento}. Sem texto próprio,
 vale a mensagem do sistema. O WhatsApp do associado aceita qualquer formato e é
 salvo como "(43) 99999-9999"; sem DDD, usa o do líder (ou o mais comum na equipe).
-**Link de entrada para líderes:** um link único do 7Líder (`/entrar`, também no
-login como "Criar meu acesso"). A pessoa escolhe a igreja e os departamentos que
-lidera e cria o acesso (e-mail/senha ou Google, quando ligado no Supabase); entra
-na hora como líder. O ancionato daquela igreja recebe uma notificação e vê
-"Entraram pelo link" em Departamentos, com "Remover acesso". O card em
-Departamentos manda o link já com a igreja escolhida (`/entrar?igreja=<id>`).
-No link, "Ancionato (sou ancião)" aparece como um departamento. Ancião entra
-direto só se a igreja ainda não tem ancião/pastor; senão entra como líder com
-`perfis.pedido_anciao_em`, e um ancião/pastor aprova em Departamentos
-("Aprovar como ancião").
-O convite individual continua existindo.
-Todos veem; editam o líder do departamento e anciãos/pastor (RLS).
+**Link de entrada (um só por igreja):** `/entrar?igreja=<id>` (também no
+"Criar meu acesso" do login). A primeira pergunta é "Como você participa?":
+**Sou líder** (escolhe os ministérios que lidera, até 2 líderes por ministério,
+ou "Ancionato", que pede aprovação de um ancião; o ancionato é avisado e pode
+remover) ou **Sou participante** (membro: escolhe os ministérios em que serve e
+só vê). Nada vem marcado; `?como=lider|membro` só pré-seleciona (links antigos).
 
 ## Fora da v1
 - Importar do Google Agenda (ainda não se sabe se o calendário da Associação chega por lá)
