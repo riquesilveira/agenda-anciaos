@@ -28,7 +28,7 @@ export function MeusMinisterios({
     >
       <div>
         <h2 className="font-semibold">Meus ministérios</h2>
-        <p className="text-sm text-slate-500">Em quais você serve. Eles aparecem primeiro na aba Escalas.</p>
+        <p className="text-sm text-slate-500">Os ministérios que você acompanha. Eles aparecem primeiro na aba Escalas.</p>
       </div>
       <EscolherMinisterios departamentos={departamentos} marcados={marcados} aoMudar={() => setMsg(null)} />
       <div className="flex items-center gap-3">

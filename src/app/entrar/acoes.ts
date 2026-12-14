@@ -40,7 +40,7 @@ async function lerFormulario(form: FormData) {
     : !nome
       ? "Informe seu nome."
       : comoMembro && !ministerios.length
-        ? "Marque pelo menos um ministério em que você serve."
+        ? "Escolha pelo menos um ministério para acompanhar."
         : !comoMembro && !comoAnciao && !departamentos.length
         ? "Escolha o departamento que você lidera."
         : departamentos.find((d) => d.lideres >= MAX_LIDERES)

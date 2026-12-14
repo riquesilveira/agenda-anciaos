@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ChevronRight, Crown, Users, X } from "lucide-react";
 import { BotaoGoogle } from "@/components/botao-google";
 import { CampoSenha } from "@/components/campo-senha";
-import { EscolherMinisterios } from "@/components/escolher-ministerios";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { completarEntradaGoogle, entrarPeloLink } from "./acoes";
 import { MAX_LIDERES } from "@/lib/permissoes";
@@ -37,6 +36,8 @@ export function FormEntrada({
   );
   // Departamentos a mais (além do primeiro), cada um com um "X" para tirar.
   const [extras, setExtras] = useState<number[]>([]);
+  // Participante: ministérios a mais (além do primeiro), cada um com um "X".
+  const [extrasMin, setExtrasMin] = useState<number[]>([]);
   const [papel, setPapel] = useState<"lider" | "anciao">("lider");
   // Um link só: a pessoa escolhe se lidera um ministério ou só participa.
   const [tipo, setTipo] = useState<"lider" | "membro" | null>(tipoInicial);
@@ -219,6 +220,7 @@ export function FormEntrada({
           onChange={(e) => {
             setIgrejaId(e.target.value);
             setExtras([]);
+            setExtrasMin([]);
           }}
           className="campo"
         >
@@ -301,16 +303,71 @@ export function FormEntrada({
 
       {membro && (
         <div>
-          <span className="rotulo">Em quais ministérios você serve?</span>
-          {igrejaId ? (
-            <EscolherMinisterios key={igrejaId} departamentos={departamentos} />
-          ) : (
-            <p className="text-sm text-slate-500">Escolha primeiro a igreja.</p>
+          <label className="rotulo" htmlFor="ministerio_0">
+            Você quer acompanhar quais ministérios?
+          </label>
+          <div className="space-y-2">
+            <select
+              key={igrejaId}
+              id="ministerio_0"
+              name="ministerio_id"
+              required
+              disabled={!igrejaId}
+              defaultValue=""
+              className="campo"
+            >
+              <option value="" disabled>
+                {igrejaId
+                  ? "Escolha o ministério"
+                  : "Escolha primeiro a igreja"}
+              </option>
+              {departamentos.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
+                </option>
+              ))}
+            </select>
+            {extrasMin.map((chave) => (
+              <div
+                key={`${igrejaId}-${chave}`}
+                className="flex items-center gap-2"
+              >
+                <select
+                  name="ministerio_id"
+                  defaultValue=""
+                  className="campo"
+                  aria-label="Outro ministério"
+                >
+                  <option value="">Outro ministério</option>
+                  {departamentos.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.nome}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExtrasMin((l) => l.filter((x) => x !== chave))
+                  }
+                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label="Remover este ministério"
+                  title="Remover"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+          {igrejaId && extrasMin.length < 5 && (
+            <button
+              type="button"
+              onClick={() => setExtrasMin((l) => [...l, Date.now()])}
+              className="mt-1.5 text-sm font-medium text-indigo-700 hover:underline"
+            >
+              + Acompanhar outro ministério
+            </button>
           )}
-          <p className="mt-1.5 text-xs text-slate-500">
-            Marque um ou mais. Eles aparecem primeiro nas suas escalas; dá para
-            mudar depois em Minha conta.
-          </p>
         </div>
       )}
 

@@ -455,7 +455,7 @@ export async function alterarLideranca(form: FormData): Promise<{ erro?: string 
 export async function salvarMeusMinisterios(form: FormData): Promise<{ erro?: string }> {
   const { supabase, perfil } = await exigirPerfil();
   const escolhidos = [...new Set(form.getAll("ministerio_id").map(String))];
-  if (!escolhidos.length) return { erro: "Marque pelo menos um ministério." };
+  if (!escolhidos.length) return { erro: "Escolha pelo menos um ministério para acompanhar." };
   const atuais = await meusMinisterios(supabase, perfil.id);
   const sair = [...atuais].filter((id) => !escolhidos.includes(id));
   const entrar = escolhidos.filter((id) => !atuais.has(id));
