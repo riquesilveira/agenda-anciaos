@@ -46,7 +46,7 @@ export function FormEntrada({
   const departamentos =
     igrejas.find((i) => i.id === igrejaId)?.departamentos ?? [];
   // "Ancionato" funciona como um departamento: escolhê-lo pede acesso de ancião.
-  // Departamento com 2 líderes fica indisponível; com 1, avisa que será o segundo.
+  // Departamento com 2 líderes fica indisponível.
   const opcoes = [
     {
       id: "__ancionato",
@@ -60,11 +60,8 @@ export function FormEntrada({
     return (
       <option key={d.id} value={d.id} disabled={cheio}>
         {d.nome}
-        {cheio
-          ? " (já tem 2 líderes)"
-          : d.lideres === 1
-            ? " (já tem 1 líder)"
-            : ""}
+        {/* Só avisa quando já não dá para escolher (2 líderes). */}
+        {cheio ? " (já tem 2 líderes)" : ""}
       </option>
     );
   });
