@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Users, X } from "lucide-react";
 import { proximasSemanas } from "@/lib/rodizio";
-import { somarDias } from "@/lib/datas";
 import type { RodizioSemana } from "@/lib/tipos";
 import { salvarRodizio } from "../acoes";
 
@@ -34,8 +33,7 @@ export function RodizioSemanaCartao({
   const [erro, setErro] = useState("");
   const [salvando, iniciar] = useTransition();
 
-  const semanas = proximasSemanas(rodizio, hoje, 6);
-  const atual = semanas[0];
+  const atual = proximasSemanas(rodizio, hoje, 1)[0];
   const mover = (i: number, passo: number) =>
     setItens((l) => {
       const n = [...l];
@@ -43,7 +41,8 @@ export function RodizioSemanaCartao({
       return n;
     });
 
-  if (!rodizio && !podeEditar) return null;
+  // Quem não edita vê o rodízio pelas cores do calendário e pela legenda.
+  if (!podeEditar) return null;
 
   return (
     <section className="cartao space-y-3">
@@ -53,7 +52,7 @@ export function RodizioSemanaCartao({
             <Users size={18} />
           </span>
           <div>
-            <h2 className="font-semibold">Ancião da semana</h2>
+            <h2 className="font-semibold">Rodízio do ancião da semana</h2>
             <p className="text-xs text-slate-500">De sábado a sexta: cultos de sábado, domingo e quarta.</p>
           </div>
         </div>
@@ -69,17 +68,13 @@ export function RodizioSemanaCartao({
       </div>
 
       {!editando && rodizio && (
-        <ul className="divide-y divide-slate-100 text-sm">
-          {semanas.map((s, i) => (
-            <li key={s.sabado} className="flex items-center justify-between gap-3 py-1.5">
-              <span className={i === 0 && s.sabado <= hoje ? "font-semibold text-indigo-700" : "text-slate-600"}>
-                {curta(s.sabado)} a {curta(somarDias(s.sabado, 6))}
-                {i === 0 && s.sabado <= hoje && <span className="ml-1.5 text-xs font-normal">(esta semana)</span>}
-              </span>
-              <span className="font-medium text-slate-900">{s.anciao?.nome ?? "—"}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="text-sm text-slate-600">
+          {rodizio.anciaos.map((a) => a.nome).join(" → ")} → …
+          <span className="block text-xs text-slate-500">
+            Começou no sábado {curta(rodizio.inicio)}/{rodizio.inicio.slice(0, 4)}. As cores do calendário mostram de quem é
+            cada semana.
+          </span>
+        </p>
       )}
       {!editando && !rodizio && <p className="text-sm text-slate-500">Ainda não há rodízio. Toque em “Montar rodízio”.</p>}
 

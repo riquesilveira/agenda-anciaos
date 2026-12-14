@@ -14,7 +14,7 @@ import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
 import { cultosComEspeciais, nomeDoCulto, siglasAnciaos } from "@/lib/pregacao";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
-import { anciaoDaSemana } from "@/lib/rodizio";
+import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
 import { assumirCulto } from "../acoes";
 import { RodizioSemanaCartao } from "./rodizio-semana";
 
@@ -53,6 +53,21 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       meus={perfil.papel === "membro" ? await meusMinisterios(supabase, perfil.id) : undefined}
     />
   );
+  // Legenda das cores do calendário: cada cor é a semana de um ancião do rodízio.
+  const atual = anciaoDaSemana(rodizio, hoje);
+  const legendaSemana = rodizio?.anciaos.length ? (
+    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-700 lg:flex-col lg:gap-2">
+      {rodizio.anciaos.map((a, i) => (
+        <li key={i} className="flex items-center gap-2">
+          <span className={`h-4 w-4 shrink-0 rounded ${corDoRodizio(i).ponto}`} />
+          <span className={atual?.indice === i ? "font-semibold text-slate-900" : ""}>
+            {a.nome}
+            {atual?.indice === i && <span className="ml-1 text-xs font-normal text-indigo-700">(esta semana)</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  ) : null;
   // Legenda: sigla de cada ancião e o sinal de "sem responsável".
   const legenda = (
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-700 lg:flex-col lg:gap-2">
@@ -108,8 +123,15 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       <Moldura
         lateral={
           <>
-            <div className="space-y-2">
-              <TituloLateral>Anciãos</TituloLateral>
+            {legendaSemana && (
+              <div className="space-y-2">
+                <TituloLateral>Ancião da semana</TituloLateral>
+                {legendaSemana}
+                <p className="text-xs text-slate-500">Cada cor no calendário é a semana (sábado a sexta) de um ancião.</p>
+              </div>
+            )}
+            <div className={`space-y-2 ${legendaSemana ? "border-t border-slate-200 pt-5" : ""}`}>
+              <TituloLateral>Responsável pelo culto</TituloLateral>
               {legenda}
             </div>
             <div className="border-t border-slate-200 pt-5">{resumo}</div>
@@ -123,11 +145,20 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         />
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
         <div className="space-y-3 px-4 pb-3 lg:hidden">
-          {legenda}
+          {legendaSemana && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ancião da semana</p>
+              {legendaSemana}
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {legendaSemana && <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Responsável pelo culto</p>}
+            {legenda}
+          </div>
           {resumo}
         </div>
         <DeslizarMes mes={mes} anterior={`/escalas?mes=${mesVizinho(mes, -1)}`} proximo={`/escalas?mes=${mesVizinho(mes, 1)}`}>
-          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} />
+          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} />
         </DeslizarMes>
         {lideranca && (
           <NovoPregadorRapido

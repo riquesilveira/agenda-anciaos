@@ -2,7 +2,8 @@ import Link from "next/link";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CabecalhoSemana, NumeroDia } from "@/components/moldura";
 import { nomeDoCulto, type CultoDoMes } from "@/lib/pregacao";
-import type { Pregacao } from "@/lib/tipos";
+import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
+import type { Pregacao, RodizioSemana } from "@/lib/tipos";
 
 /**
  * Grade do mês da escala de pregação. Dia sem pregador fica limpo (só o
@@ -17,6 +18,7 @@ export function GradeEscala({
   porChave,
   siglas,
   podeAdicionar = false,
+  rodizio = null,
 }: {
   mes: string; // yyyy-MM
   hoje: string;
@@ -24,6 +26,8 @@ export function GradeEscala({
   porChave: Map<string, Pregacao>;
   siglas: Map<string, { sigla: string; cor: string }>;
   podeAdicionar?: boolean;
+  /** Rodízio do ancião da semana: cada dia ganha a cor do ancião daquela semana. */
+  rodizio?: Pick<RodizioSemana, "inicio" | "anciaos"> | null;
 }) {
   const inicio = parseISO(`${mes}-01`);
   const dias = eachDayOfInterval({ start: startOfWeek(startOfMonth(inicio)), end: endOfWeek(endOfMonth(inicio)) }).map((d) =>
@@ -44,13 +48,17 @@ export function GradeEscala({
                 .map((c) => ({ c, e: porChave.get(`${c.data}|${c.culto}`) }))
                 .filter(({ c, e }) => e?.pregador_nome || (c.culto === "especial" && e));
           const clicavel = podeAdicionar && !foraDoMes;
+          const semana = foraDoMes ? null : anciaoDaSemana(rodizio, d);
           return (
             <div
               key={d}
               data-pregacao-dia={clicavel ? d : undefined}
+              title={semana ? `Semana de ${semana.nome}` : undefined}
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b border-slate-200/80 p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
-                clicavel ? "cursor-pointer transition hover:bg-slate-50" : ""
-              } ${d < hoje && doDia.length ? "opacity-60" : ""}`}
+                semana ? corDoRodizio(semana.indice).fundo : ""
+              } ${clicavel ? `cursor-pointer transition ${semana ? "hover:brightness-95" : "hover:bg-slate-50"}` : ""} ${
+                d < hoje && doDia.length ? "opacity-60" : ""
+              }`}
             >
               <span className="self-center sm:mb-1 sm:self-start">
                 <NumeroDia dia={d} hoje={hoje} foraDoMes={foraDoMes} />
