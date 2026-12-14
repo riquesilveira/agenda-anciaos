@@ -92,7 +92,8 @@ function Cartao({ d, todos, podeGerir }: { d: Departamento; todos: Perfil[]; pod
 
 export default async function PaginaDepartamentos() {
   const { supabase, perfil } = await exigirPerfil();
-  if (perfil.papel === "membro") redirect("/");
+  // "Igreja": gestão só para anciãos/pastor (líderes e participantes não precisam da lista).
+  if (!ehLideranca(perfil)) redirect("/");
   const [departamentos, todos] = await Promise.all([listarDepartamentos(supabase), listarPerfis(supabase)]);
   const podeGerir = ehLideranca(perfil);
   const ancionato = todos.filter((p) => ehLideranca(p)).map((p) => ({ id: p.id, rotulo: p.nome }));
@@ -121,10 +122,10 @@ export default async function PaginaDepartamentos() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold">Departamentos</h1>
+          <h1 className="text-lg font-semibold">Igreja</h1>
           <p className="text-sm text-slate-500">
             {podeGerir
-              ? "Cada departamento tem um responsável do ancionato e um ou mais líderes. Use “Convidar líder” para dar acesso ao sistema."
+              ? "Link de entrada, quem tem acesso e os departamentos da igreja."
               : "Quem acompanha e quem lidera cada departamento."}
           </p>
         </div>

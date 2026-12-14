@@ -7,7 +7,7 @@ import { hojeISO } from "@/lib/datas";
 
 // O "+" flutuante só faz sentido nas telas de agenda; em Departamentos ele
 // confundia com o "Convidar líder".
-const TELAS_COM_BOTAO = ["/", "/minhas", "/novidades"];
+const TELAS_COM_BOTAO = ["/", "/minhas"];
 
 export function BotaoNova() {
   const caminho = usePathname();

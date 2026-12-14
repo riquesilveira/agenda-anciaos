@@ -7,17 +7,11 @@ import { LembrarPagina } from "@/components/lembrar-pagina";
 import { BotaoNova } from "@/components/botao-nova";
 import { NavInferior, NavTopo } from "@/components/navegacao";
 import { SeletorIgreja } from "@/components/seletor-igreja";
+import { ehLideranca } from "@/lib/permissoes";
 import { exigirPerfil } from "@/lib/sessao";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { supabase, perfil } = await exigirPerfil();
-  // Contador de "Novidades": cadastradas por outros desde a última visita.
-  const { count: novidades } = await supabase
-    .from("programacoes")
-    .select("id", { count: "exact", head: true })
-    .gt("created_at", perfil.novidades_vistas_em)
-    .neq("criado_por", perfil.id)
-    .not("criado_por", "is", null);
   // Quem atende mais de uma igreja escolhe qual está vendo.
   const { data: igrejas } = await supabase.rpc("minhas_igrejas");
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
@@ -44,7 +38,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
               <span className="text-indigo-700">7</span>Líder
             </span>
           </Link>
-          <NavTopo novidades={novidades ?? 0} soLeitura={soLeitura} escalas={escalas} />
+          <NavTopo gestao={ehLideranca(perfil)} escalas={escalas} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
             {temCaixa && (
@@ -88,7 +82,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       {!soLeitura && <BotaoNova />}
 
       {/* Navegação inferior no celular */}
-      <NavInferior novidades={novidades ?? 0} soLeitura={soLeitura} escalas={escalas} />
+      <NavInferior gestao={ehLideranca(perfil)} escalas={escalas} />
     </div>
   );
 }

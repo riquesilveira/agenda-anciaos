@@ -523,7 +523,7 @@ export async function testarPush(): Promise<{ enviados: number }> {
   const enviados = await enviarPush([perfil.id], {
     titulo: "Notificações ativadas ✅",
     corpo: "É assim que você vai ser avisado quando alguém cadastrar uma programação.",
-    url: "/novidades",
+    url: "/",
     tag: "teste",
   });
   return { enviados };

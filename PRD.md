@@ -67,6 +67,11 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Menu
+Calendário e Escalas para todos; "Igreja" (rota /departamentos: link de entrada,
+acessos, departamentos) só para anciãos/pastor. A aba Novidades saiu (o sininho
+e as notificações cobrem isso; /novidades volta ao calendário).
+
 ### Escala de pregação oculta enquanto vazia
 Para quem não é do ancionato (líderes e participantes), a aba Pregação só
 aparece depois que algum ancião cadastrou pregador (`temEscalaPregacao`);

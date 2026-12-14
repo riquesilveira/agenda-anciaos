@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ClipboardList, Sparkles, Users } from "lucide-react";
+import { CalendarDays, ClipboardList, Church } from "lucide-react";
 
 const LINKS = [
   { href: "/", rotulo: "Calendário", curto: "Calendário", icone: CalendarDays },
   { href: "/escalas", rotulo: "Escalas", curto: "Escalas", icone: ClipboardList },
-  { href: "/novidades", rotulo: "Novidades", curto: "Novidades", icone: Sparkles },
-  { href: "/departamentos", rotulo: "Departamentos", curto: "Deptos", icone: Users },
+  { href: "/departamentos", rotulo: "Igreja", curto: "Igreja", icone: Church },
 ];
 
-/** Membro (só leitura) não gere departamentos. `escalas`: para onde a aba Escalas leva (membro: o 1º ministério dele). */
-const links = (soLeitura?: boolean) => (soLeitura ? LINKS.filter((l) => l.href !== "/departamentos") : LINKS);
+/** "Igreja" (gestão: link de entrada, acessos, departamentos) só para anciãos/pastor. `escalas`: para onde a aba Escalas leva. */
+const links = (gestao?: boolean) => (gestao ? LINKS : LINKS.filter((l) => l.href !== "/departamentos"));
 
 /** Evento, nova programação e "Minhas" contam como "Calendário". */
 function estaAtivo(caminho: string, href: string) {
@@ -20,25 +19,13 @@ function estaAtivo(caminho: string, href: string) {
   return caminho === href || caminho.startsWith(`${href}/`);
 }
 
-function Contador({ n, flutuante }: { n: number; flutuante?: boolean }) {
-  if (!n) return null;
-  return (
-    <span
-      className={`rounded-full bg-red-600 px-1.5 text-[10px] leading-4 font-semibold text-white ${
-        flutuante ? "absolute -top-1 -right-2.5 ring-2 ring-white" : "ml-0.5"
-      }`}
-    >
-      {n > 99 ? "99+" : n}
-    </span>
-  );
-}
 
 /** Menu do topo (telas maiores). */
-export function NavTopo({ novidades, soLeitura, escalas }: { novidades: number; soLeitura?: boolean; escalas?: string }) {
+export function NavTopo({ gestao, escalas }: { gestao?: boolean; escalas?: string }) {
   const caminho = usePathname();
   return (
     <nav className="hidden gap-1 sm:flex">
-      {links(soLeitura).map(({ href, rotulo, icone: Icone }) => {
+      {links(gestao).map(({ href, rotulo, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link
@@ -50,7 +37,6 @@ export function NavTopo({ novidades, soLeitura, escalas }: { novidades: number; 
             }`}
           >
             <Icone size={16} /> {rotulo}
-            {href === "/novidades" && <Contador n={novidades} />}
           </Link>
         );
       })}
@@ -59,14 +45,14 @@ export function NavTopo({ novidades, soLeitura, escalas }: { novidades: number; 
 }
 
 /** Barra inferior (celular). */
-export function NavInferior({ novidades, soLeitura, escalas }: { novidades: number; soLeitura?: boolean; escalas?: string }) {
+export function NavInferior({ gestao, escalas }: { gestao?: boolean; escalas?: string }) {
   const caminho = usePathname();
   return (
     <nav
-      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${soLeitura ? "grid-cols-3" : "grid-cols-4"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
+      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${gestao ? "grid-cols-3" : "grid-cols-2"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {links(soLeitura).map(({ href, curto, icone: Icone }) => {
+      {links(gestao).map(({ href, curto, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link
@@ -87,7 +73,6 @@ export function NavInferior({ novidades, soLeitura, escalas }: { novidades: numb
               }`}
             >
               <Icone size={22} strokeWidth={ativo ? 2.4 : 2} />
-              {href === "/novidades" && <Contador n={novidades} flutuante />}
             </span>
             {curto}
           </Link>
