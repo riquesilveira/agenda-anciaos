@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { ChevronRight, Crown, Users, X } from "lucide-react";
 import { BotaoGoogle } from "@/components/botao-google";
 import { CampoSenha } from "@/components/campo-senha";
 import { EscolherMinisterios } from "@/components/escolher-ministerios";
@@ -69,6 +69,57 @@ export function FormEntrada({
     );
   });
 
+  // Etapa 1: escolher o tipo de cadastro. Etapa 2: o formulário.
+  if (!tipo)
+    return (
+      <div className="cartao space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">
+            Como você participa?
+          </h2>
+          <p className="text-sm text-slate-500">
+            Escolha para continuar o cadastro.
+          </p>
+        </div>
+        <div className="grid gap-3">
+          {(
+            [
+              [
+                "lider",
+                "Sou líder",
+                "Lidero um ministério ou sou ancião",
+                Crown,
+              ],
+              [
+                "membro",
+                "Sou participante",
+                "Quero ver a agenda e as escalas",
+                Users,
+              ],
+            ] as const
+          ).map(([valor, titulo, sub, Icone]) => (
+            <button
+              key={valor}
+              type="button"
+              onClick={() => setTipo(valor)}
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50/50"
+            >
+              <span className="rounded-xl bg-indigo-100 p-2.5 text-indigo-700">
+                <Icone size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-slate-900">
+                  {titulo}
+                </span>
+                <span className="block text-sm text-slate-500">{sub}</span>
+              </span>
+              <ChevronRight size={18} className="text-slate-400" />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+
   return (
     <form
       // onSubmit (e não action=) para o React não limpar os campos se der erro
@@ -127,38 +178,21 @@ export function FormEntrada({
       )}
 
       <input type="hidden" name="tipo" value={tipo ?? ""} />
-      <div>
-        <span className="rotulo">Como você participa?</span>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup">
-          {(
-            [
-              ["lider", "Sou líder", "Lidero um ministério ou sou ancião"],
-              [
-                "membro",
-                "Sou participante",
-                "Faço parte de uma equipe e quero ver a agenda e as escalas",
-              ],
-            ] as const
-          ).map(([valor, titulo, sub]) => (
-            <button
-              key={valor}
-              type="button"
-              role="radio"
-              aria-checked={tipo === valor}
-              onClick={() => setTipo(valor)}
-              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                tipo === valor
-                  ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
-                  : "border-slate-200 bg-white hover:bg-slate-50"
-              }`}
-            >
-              <span className="block text-sm font-semibold text-slate-900">
-                {titulo}
-              </span>
-              <span className="block text-xs text-slate-500">{sub}</span>
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50 px-3 py-2">
+        <span className="flex items-center gap-2 text-sm font-semibold text-indigo-900">
+          {tipo === "lider" ? <Crown size={16} /> : <Users size={16} />}
+          {tipo === "lider" ? "Cadastro de líder" : "Cadastro de participante"}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setTipo(null);
+            setErro("");
+          }}
+          className="text-xs font-medium text-indigo-700 hover:underline"
+        >
+          Trocar
+        </button>
       </div>
 
       <div>
