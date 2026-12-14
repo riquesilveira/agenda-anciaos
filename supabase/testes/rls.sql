@@ -626,6 +626,33 @@ begin
   assert n = 0, 'membro não pode mudar o rodízio';
 end $$;
 
+-- Notificações: cada um só as próprias; só marca como lida; não cria.
+reset role;
+insert into notificacoes (perfil_id, tipo, titulo) values
+  ('10000000-0000-0000-0000-000000000001', 'cadastro', 'para o ancião'),
+  ('60000000-0000-0000-0000-000000000006', 'cadastro', 'para o membro');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '60000000-0000-0000-0000-000000000006', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from notificacoes;
+  assert n = 1, 'deveria ver só a própria notificação';
+  update notificacoes set lida_em = now();
+  get diagnostics n = row_count;
+  assert n = 1, 'deveria marcar a própria como lida';
+  begin
+    update notificacoes set titulo = 'hack';
+    raise exception 'FALHOU: alterou o texto da notificação';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into notificacoes (perfil_id, tipo, titulo) values (auth.uid(), 'cadastro', 'x');
+    raise exception 'FALHOU: criou notificação';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;

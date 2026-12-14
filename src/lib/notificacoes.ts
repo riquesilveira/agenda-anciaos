@@ -1,6 +1,7 @@
 import "server-only";
 import { mensagemNovaProgramacao, pushNovaProgramacao } from "./avisos";
 import { enviarEmail } from "./email/enviar";
+import { registrarNotificacao } from "./caixa";
 import { enviarPush } from "./push";
 import { supabaseAdmin } from "./supabase/servidor";
 import type { Perfil, Programacao } from "./tipos";
@@ -46,6 +47,14 @@ export async function notificarNovaProgramacao(programacaoId: string) {
       destinatarios.map((x) => x.id),
       pushNovaProgramacao(p, autor),
     );
+    await registrarNotificacao({
+      igrejaId: p.igreja_id,
+      tipo: "programacao",
+      titulo: `${autor?.nome ?? "Alguém"} criou “${p.titulo}”`,
+      corpo: [p.departamento?.nome, p.data.split("-").reverse().join("/")].filter(Boolean).join(" · "),
+      url: `/programacoes/${p.id}`,
+      autorId: p.criado_por,
+    });
 
     if (!process.env.RESEND_API_KEY) return;
     const link = `${URL_SITE}/programacoes/${p.id}`;

@@ -70,6 +70,19 @@ export interface Perfil {
   master: boolean;
 }
 
+/** Item da caixa de notificações (sininho). */
+export interface Notificacao {
+  id: string;
+  perfil_id: string;
+  igreja_id: string | null;
+  tipo: "cadastro" | "programacao" | "recusa";
+  titulo: string;
+  corpo: string | null;
+  url: string | null;
+  lida_em: string | null;
+  created_at: string;
+}
+
 /** Rodízio do ancião da semana (sábado a sexta: cultos de sábado, domingo e quarta). */
 export interface RodizioSemana {
   igreja_id: string;

@@ -67,6 +67,14 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Caixa de notificações (sininho)
+Anciãos/pastor (da própria igreja) e o master (de todas) têm um sininho no topo
+com as não lidas: cadastros novos pelo link (líder, participante, pedido de
+ancião), programações criadas por outras pessoas e "Não posso" na escala (esse
+também para os líderes do departamento). Tabela `notificacoes`: só o servidor
+grava (`registrarNotificacao`, em `after()`); cada um lê as próprias e só marca
+como lida. Abrir /notificacoes marca tudo como lido.
+
 ### Ancião da semana (rodízio)
 Cada igreja tem um rodízio (`rodizio_semana`): a ordem dos anciãos e o sábado
 em que o primeiro começa. A semana vai de **sábado a sexta** e cobre os cultos

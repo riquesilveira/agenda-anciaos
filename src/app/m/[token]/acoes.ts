@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { dataLonga } from "@/lib/datas";
 import { responsaveisDoDepartamento } from "@/lib/escalas";
+import { registrarNotificacao } from "@/lib/caixa";
 import { enviarPush } from "@/lib/push";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { associadoPorToken } from "./dados";
@@ -79,6 +80,14 @@ export async function responderEscala(form: FormData) {
         corpo: `Escala de ${dep.nome}: ${dataLonga(data)}`,
         url: `/escalas/d/${dep.id}?mes=${data.slice(0, 7)}&dia=${data}`,
         tag: `recusa-${id}`,
+      });
+      await registrarNotificacao({
+        igrejaId: dep.igreja_id,
+        tipo: "recusa",
+        titulo: `${associado.nome} não vai poder`,
+        corpo: `Escala de ${dep.nome} · ${dataLonga(data)}`,
+        url: `/escalas/d/${dep.id}?mes=${data.slice(0, 7)}&dia=${data}`,
+        tambem: quem,
       });
     });
   }

@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { registrarNotificacao } from "@/lib/caixa";
 import { enviarPush } from "@/lib/push";
 import { supabaseAdmin, supabaseServidor } from "@/lib/supabase/servidor";
 import { MAX_LIDERES } from "@/lib/permissoes";
@@ -131,6 +132,29 @@ async function criarLider(
 
   // Membro só vê; aparece em Departamentos (Entraram pelo link) sem push,
   // para não encher o celular do ancionato a cada associado.
+  // Caixa de notificações do ancionato e do master (fire-and-forget).
+  after(() =>
+    registrarNotificacao({
+      igrejaId: igreja.id,
+      tipo: "cadastro",
+      titulo: d.comoMembro
+        ? `${d.nome} entrou como participante`
+        : anciaoDireto
+          ? `${d.nome} entrou como ancião`
+          : d.comoAnciao
+            ? `${d.nome} pediu acesso de ancião`
+            : `${d.nome} entrou como líder`,
+      corpo: [
+        igreja.nome,
+        d.comoMembro ? d.ministerios.map((m) => igreja.departamentos.find((x) => x.id === m.id)?.nome).filter(Boolean).join(", ") : d.departamentos.map((x) => x.nome).join(", "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      url: "/departamentos#entradas",
+      autorId: id,
+    }),
+  );
+
   if (d.comoMembro) {
     if (d.ministerios.length) {
       const { error: erroMin } = await db

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Bell, ShieldCheck } from "lucide-react";
 import { AtivarNotificacoes } from "@/components/ativar-notificacoes";
 import { LembrarPagina } from "@/components/lembrar-pagina";
 import { BotaoNova } from "@/components/botao-nova";
@@ -22,6 +22,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { data: igrejas } = await supabase.rpc("minhas_igrejas");
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const soLeitura = perfil.papel === "membro";
+  // Sininho: caixa de notificações para anciãos/pastor e o master.
+  const temCaixa = perfil.master || perfil.papel === "anciao" || perfil.papel === "pastor";
+  const { count: naoLidas } = temCaixa
+    ? await supabase.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null)
+    : { count: 0 };
   // Membro: a aba Escalas abre direto no primeiro ministério que ele marcou.
   const { data: primeiro } = soLeitura
     ? await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
@@ -42,6 +47,21 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <NavTopo novidades={novidades ?? 0} soLeitura={soLeitura} escalas={escalas} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
+            {temCaixa && (
+              <Link
+                href="/notificacoes"
+                className="relative rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-indigo-700"
+                title="Notificações"
+                aria-label={naoLidas ? `Notificações: ${naoLidas} novas` : "Notificações"}
+              >
+                <Bell size={20} />
+                {!!naoLidas && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] leading-4 font-semibold text-white ring-2 ring-white">
+                    {naoLidas > 99 ? "99+" : naoLidas}
+                  </span>
+                )}
+              </Link>
+            )}
             {perfil.master && (
               <Link href="/master" className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-indigo-700" title="Painel master" aria-label="Painel master">
                 <ShieldCheck size={20} />

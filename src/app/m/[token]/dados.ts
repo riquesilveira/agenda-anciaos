@@ -9,7 +9,7 @@ export interface Associado {
   id: string;
   nome: string;
   lembretes_ativos_em: string | null;
-  departamento: { id: string; nome: string; anciao_id: string | null; igreja: { nome: string } | null };
+  departamento: { id: string; nome: string; anciao_id: string | null; igreja_id: string; igreja: { nome: string } | null };
 }
 
 /**
@@ -20,7 +20,7 @@ export async function associadoPorToken(token: string): Promise<Associado | null
   if (!UUID.test(token)) return null;
   const { data } = await supabaseAdmin()
     .from("departamento_membros")
-    .select("id, nome, lembretes_ativos_em, departamento:departamentos(id, nome, anciao_id, igreja:igrejas(nome))")
+    .select("id, nome, lembretes_ativos_em, departamento:departamentos(id, nome, anciao_id, igreja_id, igreja:igrejas(nome))")
     .eq("token", token)
     .eq("ativo", true)
     .maybeSingle();
