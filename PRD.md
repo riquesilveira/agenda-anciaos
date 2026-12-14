@@ -153,7 +153,7 @@ botão Avisar (tabela `escala_mensagens`), com marcadores {nome}, {quando},
 vale a mensagem do sistema. O WhatsApp do associado aceita qualquer formato e é
 salvo como "(43) 99999-9999"; sem DDD, usa o do líder (ou o mais comum na equipe).
 **Link de entrada (um só por igreja):** `/entrar?igreja=<id>` (também no
-"Criar meu acesso" do login). A primeira pergunta é "Como você participa?":
+"Criar meu acesso" do login). A primeira etapa pergunta "Como você vai usar o 7Líder?":
 **Sou líder** (escolhe os ministérios que lidera, até 2 líderes por ministério,
 ou "Ancionato", que pede aprovação de um ancião; o ancionato é avisado e pode
 remover) ou **Sou participante** (membro: escolhe os ministérios em que serve e

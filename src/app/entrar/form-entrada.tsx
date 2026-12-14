@@ -75,10 +75,10 @@ export function FormEntrada({
       <div className="cartao space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            Como você participa?
+            Como você vai usar o 7Líder?
           </h2>
           <p className="text-sm text-slate-500">
-            Escolha para continuar o cadastro.
+            Escolha uma opção para continuar.
           </p>
         </div>
         <div className="grid gap-3">
