@@ -110,3 +110,12 @@ export async function obterRodizio(supabase: SupabaseClient): Promise<RodizioSem
   const { data } = await supabase.from("rodizio_semana").select("*").maybeSingle<RodizioSemana>();
   return data ?? null;
 }
+
+/** Algum ancião já cadastrou pregador na escala de pregação da igreja? (Sem isso, a aba fica oculta para quem não é do ancionato.) */
+export async function temEscalaPregacao(supabase: SupabaseClient): Promise<boolean> {
+  const { count } = await supabase
+    .from("escala_pregacao")
+    .select("id", { count: "exact", head: true })
+    .not("pregador_nome", "is", null);
+  return Boolean(count);
+}

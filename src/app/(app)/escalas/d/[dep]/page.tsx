@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, meusMinisterios, nomeDaIgreja } from "@/lib/consultas";
+import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, meusMinisterios, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
@@ -57,6 +57,7 @@ export default async function EscalaDepartamento({
       comEquipe={comEquipe}
       editaveis={editaveis}
       podeAbrirOutros={ehLideranca(perfil)}
+      semPregacao={!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))}
       meus={perfil.papel === "membro" ? await meusMinisterios(supabase, perfil.id) : undefined}
     />
   );

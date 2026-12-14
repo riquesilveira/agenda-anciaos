@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { addMonths, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -7,7 +8,7 @@ import { NovoPregadorRapido } from "@/components/novo-pregador-rapido";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, meusMinisterios, nomeDaIgreja, obterRodizio } from "@/lib/consultas";
+import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
@@ -24,6 +25,20 @@ const mesVizinho = (mes: string, passo: number) => format(addMonths(parseISO(`${
 export default async function EscalaPregacao({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const params = await searchParams;
   const { supabase, perfil } = await exigirPerfil();
+  // Escala de pregação vazia: só o ancionato vê (para preencher). Os outros vão para a escala de um ministério.
+  if (!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))) {
+    const [deps, equipes, meus] = await Promise.all([
+      listarDepartamentos(supabase),
+      departamentosComEquipe(supabase),
+      perfil.papel === "membro" ? meusMinisterios(supabase, perfil.id) : Promise.resolve(new Set<string>()),
+    ]);
+    const destino =
+      deps.find((d) => meus.has(d.id)) ??
+      deps.find((d) => d.lideres?.some((l) => l.perfil_id === perfil.id)) ??
+      deps.find((d) => equipes.has(d.id));
+    if (destino) redirect(`/escalas/d/${destino.id}`);
+    return <p className="cartao text-sm text-slate-600">Ainda não há escalas publicadas na sua igreja.</p>;
+  }
   const hoje = hojeISO();
   const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7);
   const [escala, igreja, perfis, departamentos, comEquipe, rodizio] = await Promise.all([

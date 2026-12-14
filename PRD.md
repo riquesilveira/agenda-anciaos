@@ -67,6 +67,12 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Escala de pregação oculta enquanto vazia
+Para quem não é do ancionato (líderes e participantes), a aba Pregação só
+aparece depois que algum ancião cadastrou pregador (`temEscalaPregacao`);
+antes disso, "Escalas" leva direto à escala de um ministério da pessoa.
+Anciãos e pastor sempre veem, para preencher.
+
 ### Escala automática
 Na escala de um departamento, quem monta (líder ou ancião) tem "Escala
 automática": escolhe os dias da semana e quantas pessoas por dia; o sistema
