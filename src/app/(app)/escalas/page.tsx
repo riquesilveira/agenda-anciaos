@@ -59,7 +59,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-700 lg:flex-col lg:gap-2">
       {rodizio.anciaos.map((a, i) => (
         <li key={i} className="flex items-center gap-2">
-          <span className={`h-4 w-4 shrink-0 rounded ${corDoRodizio(i).ponto}`} />
+          <span className={`h-4 w-4 shrink-0 rounded ${corDoRodizio(a, i).ponto}`} />
           <span className={atual?.indice === i ? "font-semibold text-slate-900" : ""}>
             {a.nome}
             {atual?.indice === i && <span className="ml-1 text-xs font-normal text-indigo-700">(esta semana)</span>}

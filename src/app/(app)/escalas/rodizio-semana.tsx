@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Users, X } from "lucide-react";
-import { proximasSemanas } from "@/lib/rodizio";
+import { CORES_RODIZIO, corDoRodizio, proximasSemanas } from "@/lib/rodizio";
 import type { RodizioSemana } from "@/lib/tipos";
 import { salvarRodizio } from "../acoes";
 
-type Item = { chave: number; nome: string; perfil_id: string };
+type Item = { chave: number; nome: string; perfil_id: string; cor: string };
 
 const curta = (data: string) => `${Number(data.slice(8))}/${data.slice(5, 7)}`;
 
@@ -28,7 +28,7 @@ export function RodizioSemanaCartao({
 }) {
   const [editando, setEditando] = useState(false);
   const [itens, setItens] = useState<Item[]>(() =>
-    (rodizio?.anciaos ?? []).map((a, i) => ({ chave: i, nome: a.nome, perfil_id: a.perfil_id ?? "" })),
+    (rodizio?.anciaos ?? []).map((a, i) => ({ chave: i, nome: a.nome, perfil_id: a.perfil_id ?? "", cor: a.cor ?? "" })),
   );
   const [erro, setErro] = useState("");
   const [salvando, iniciar] = useTransition();
@@ -147,25 +147,44 @@ export function RodizioSemanaCartao({
                     <X size={15} />
                   </button>
                 </div>
-                <select
-                  name="perfil_id"
-                  className="campo mt-1.5 ml-6.5 w-[calc(100%-1.625rem)] text-sm"
-                  aria-label="Conta no 7Líder"
-                  defaultValue={item.perfil_id}
-                  onChange={(e) => setItens((l) => l.map((x) => (x.chave === item.chave ? { ...x, perfil_id: e.target.value } : x)))}
-                >
-                  <option value="">Sem conta no 7Líder</option>
-                  {ancionato.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      Conta: {a.nome}
-                    </option>
-                  ))}
-                </select>
+                <div className="mt-1.5 ml-6.5 flex gap-1.5">
+                  <select
+                    name="perfil_id"
+                    className="campo min-w-0 flex-1 text-sm"
+                    aria-label="Conta no 7Líder"
+                    defaultValue={item.perfil_id}
+                    onChange={(e) => setItens((l) => l.map((x) => (x.chave === item.chave ? { ...x, perfil_id: e.target.value } : x)))}
+                  >
+                    <option value="">Sem conta no 7Líder</option>
+                    {ancionato.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        Conta: {a.nome}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className={`h-4 w-4 rounded ${corDoRodizio(item, i).ponto}`} aria-hidden />
+                    <select
+                      name="cor"
+                      className="campo w-28 text-sm"
+                      aria-label="Cor no calendário"
+                      value={item.cor}
+                      onChange={(e) => setItens((l) => l.map((x) => (x.chave === item.chave ? { ...x, cor: e.target.value } : x)))}
+                    >
+                      <option value="">Cor…</option>
+                      {(Object.keys(CORES_RODIZIO) as (keyof typeof CORES_RODIZIO)[]).map((c) => (
+                        <option key={c} value={c}>
+                          {CORES_RODIZIO[c].rotulo}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </div>
               </div>
             ))}
             <button
               type="button"
-              onClick={() => setItens((l) => [...l, { chave: Date.now(), nome: "", perfil_id: "" }])}
+              onClick={() => setItens((l) => [...l, { chave: Date.now(), nome: "", perfil_id: "", cor: "" }])}
               className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"
             >
               <Plus size={15} /> Adicionar ancião

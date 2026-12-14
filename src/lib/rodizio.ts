@@ -11,21 +11,29 @@ const diasEntre = (de: string, ate: string) =>
   Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000);
 
 /**
- * Cores do rodízio, pela posição na lista: o fundo pinta os dias da semana do
- * ancião na grade; o ponto vai na legenda. Classes inteiras (o Tailwind precisa vê-las).
+ * Cores do rodízio. Cada ancião tem a sua (guardada no rodízio); sem cor
+ * escolhida, vai pela posição na lista. Na grade: borda colorida e fundo bem
+ * fraco; na legenda: o ponto. Classes inteiras (o Tailwind precisa vê-las).
  */
-export const CORES_RODIZIO = [
-  { fundo: "bg-amber-100", ponto: "bg-amber-400" },
-  { fundo: "bg-sky-100", ponto: "bg-sky-400" },
-  { fundo: "bg-emerald-100", ponto: "bg-emerald-400" },
-  { fundo: "bg-rose-100", ponto: "bg-rose-400" },
-  { fundo: "bg-violet-100", ponto: "bg-violet-400" },
-  { fundo: "bg-orange-100", ponto: "bg-orange-400" },
-  { fundo: "bg-teal-100", ponto: "bg-teal-400" },
-  { fundo: "bg-lime-100", ponto: "bg-lime-400" },
-] as const;
+export const CORES_RODIZIO = {
+  azul: { rotulo: "Azul", borda: "ring-blue-400", fundo: "bg-blue-50/50", ponto: "bg-blue-500" },
+  verde: { rotulo: "Verde", borda: "ring-emerald-400", fundo: "bg-emerald-50/50", ponto: "bg-emerald-500" },
+  vermelho: { rotulo: "Vermelho", borda: "ring-red-400", fundo: "bg-red-50/50", ponto: "bg-red-500" },
+  amarelo: { rotulo: "Amarelo", borda: "ring-amber-400", fundo: "bg-amber-50/50", ponto: "bg-amber-400" },
+  roxo: { rotulo: "Roxo", borda: "ring-violet-400", fundo: "bg-violet-50/50", ponto: "bg-violet-500" },
+  laranja: { rotulo: "Laranja", borda: "ring-orange-400", fundo: "bg-orange-50/50", ponto: "bg-orange-500" },
+  rosa: { rotulo: "Rosa", borda: "ring-pink-400", fundo: "bg-pink-50/50", ponto: "bg-pink-500" },
+  cinza: { rotulo: "Cinza", borda: "ring-slate-400", fundo: "bg-slate-50/60", ponto: "bg-slate-500" },
+} as const;
+export type CorRodizio = keyof typeof CORES_RODIZIO;
+const ORDEM_CORES = Object.keys(CORES_RODIZIO) as CorRodizio[];
 
-export const corDoRodizio = (indice: number) => CORES_RODIZIO[indice % CORES_RODIZIO.length];
+export const ehCorRodizio = (cor: unknown): cor is CorRodizio => typeof cor === "string" && cor in CORES_RODIZIO;
+
+/** Cor de um ancião do rodízio: a escolhida, ou a da posição na lista. */
+export function corDoRodizio(item: { cor?: string | null }, indice: number) {
+  return CORES_RODIZIO[ehCorRodizio(item.cor) ? item.cor : ORDEM_CORES[indice % ORDEM_CORES.length]];
+}
 
 /** Quem é o ancião da semana que contém `data` (null antes do início ou sem rodízio), com a posição dele na lista. */
 export function anciaoDaSemana(rodizio: Pick<RodizioSemana, "inicio" | "anciaos"> | null, data: string) {

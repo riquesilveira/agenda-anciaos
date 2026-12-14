@@ -55,7 +55,7 @@ export function GradeEscala({
               data-pregacao-dia={clicavel ? d : undefined}
               title={semana ? `Semana de ${semana.nome}` : undefined}
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b border-slate-200/80 p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
-                semana ? corDoRodizio(semana.indice).fundo : ""
+                semana ? `${corDoRodizio(semana, semana.indice).fundo} ring-2 ring-inset ${corDoRodizio(semana, semana.indice).borda}` : ""
               } ${clicavel ? `cursor-pointer transition ${semana ? "hover:brightness-95" : "hover:bg-slate-50"}` : ""} ${
                 d < hoje && doDia.length ? "opacity-60" : ""
               }`}

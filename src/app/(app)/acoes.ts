@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { detectarConflitos, type Conflito } from "@/lib/conflitos";
-import { sabadoDaSemana } from "@/lib/rodizio";
+import { ehCorRodizio, sabadoDaSemana } from "@/lib/rodizio";
 import { exigirPerfil } from "@/lib/sessao";
 import { listarDepartamentos, listarProgramacoes, meusMinisterios } from "@/lib/consultas";
 import { notificarNovaProgramacao } from "@/lib/notificacoes";
@@ -482,11 +482,12 @@ export async function salvarRodizio(form: FormData): Promise<{ erro?: string }> 
   if (!inicioBruto || !/^\d{4}-\d{2}-\d{2}$/.test(inicioBruto)) return { erro: "Escolha a data de início." };
   const nomes = form.getAll("nome").map((x) => String(x).trim().slice(0, 60));
   const contas = form.getAll("perfil_id").map(String);
+  const cores = form.getAll("cor").map(String);
   // Só contas de anciãos/pastor desta igreja (o cliente com sessão só enxerga a própria).
   const { data: ancionato } = await supabase.from("perfis").select("id").in("papel", ["anciao", "pastor"]);
   const validas = new Set((ancionato ?? []).map((x) => x.id as string));
   const anciaos = nomes
-    .map((nome, i) => ({ nome, perfil_id: validas.has(contas[i]) ? contas[i] : null }))
+    .map((nome, i) => ({ nome, perfil_id: validas.has(contas[i]) ? contas[i] : null, cor: ehCorRodizio(cores[i]) ? cores[i] : null }))
     .filter((a) => a.nome);
   if (!anciaos.length) return { erro: "Coloque pelo menos um nome." };
   const { error } = await supabase

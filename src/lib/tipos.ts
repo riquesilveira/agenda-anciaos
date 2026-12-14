@@ -76,7 +76,7 @@ export interface RodizioSemana {
   /** Sábado em que o primeiro da lista começa. */
   inicio: string;
   /** Ordem do rodízio; perfil_id quando a pessoa já tem conta (recebe a notificação). */
-  anciaos: { nome: string; perfil_id?: string | null }[];
+  anciaos: { nome: string; perfil_id?: string | null; cor?: string | null }[];
   atualizado_em: string;
 }
 
