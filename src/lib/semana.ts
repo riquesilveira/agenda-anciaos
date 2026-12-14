@@ -4,12 +4,12 @@ const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const diaCurto = (data: string) => `${SEMANA[new Date(`${data}T12:00:00`).getDay()]} ${Number(data.slice(8))}`;
 
 /**
- * Notificação de sábado ao pôr do sol para o ancião da semana (o responsável
- * pelo culto do próximo sábado): pregadores e programações de domingo a sábado.
+ * Notificação de sexta ao pôr do sol para o ancião da semana (rodízio): pregadores
+ * e programações de sábado a sexta (cultos de sábado, domingo e quarta).
  */
 export function mensagemSemanaAnciao(opcoes: {
   nome: string;
-  inicio: string; // domingo (yyyy-MM-dd)
+  inicio: string; // sábado (yyyy-MM-dd)
   pregacoes: { data: string; pregador: string | null }[];
   programacoes: { data: string; titulo: string; hora: string | null }[];
 }) {

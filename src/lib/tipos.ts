@@ -70,6 +70,16 @@ export interface Perfil {
   master: boolean;
 }
 
+/** Rodízio do ancião da semana (sábado a sexta: cultos de sábado, domingo e quarta). */
+export interface RodizioSemana {
+  igreja_id: string;
+  /** Sábado em que o primeiro da lista começa. */
+  inicio: string;
+  /** Ordem do rodízio; perfil_id quando a pessoa já tem conta (recebe a notificação). */
+  anciaos: { nome: string; perfil_id?: string | null }[];
+  atualizado_em: string;
+}
+
 /** Ministério em que um membro (associado com conta) serve; só organiza o que ele vê. */
 export interface PerfilMinisterio {
   perfil_id: string;

@@ -604,6 +604,28 @@ begin
   assert n = 0, 'líder não tira ministério de outra pessoa';
 end $$;
 
+-- Rodízio do ancião da semana: ancião grava; líder e membro só veem.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
+insert into rodizio_semana (igreja_id, inicio, anciaos)
+  values ('00000000-0000-0000-0000-00000000000a', '2027-01-02', '[{"nome":"A"},{"nome":"B"}]');
+do $$ begin
+  insert into rodizio_semana (igreja_id, inicio) values ('00000000-0000-0000-0000-00000000000b', '2027-01-02');
+  raise exception 'FALHOU: ancião gravou rodízio de outra igreja';
+exception when insufficient_privilege then null;
+end $$;
+select set_config('request.jwt.claim.sub', '60000000-0000-0000-0000-000000000006', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from rodizio_semana;
+  assert n = 1, 'membro deveria ver o rodízio';
+  update rodizio_semana set anciaos = '[]';
+  get diagnostics n = row_count;
+  assert n = 0, 'membro não pode mudar o rodízio';
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;

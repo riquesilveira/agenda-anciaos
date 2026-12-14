@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Departamento, EscalaDia, MembroDepartamento, Perfil, Pregacao, Programacao } from "./tipos";
+import type { Departamento, EscalaDia, MembroDepartamento, Perfil, Pregacao, Programacao, RodizioSemana } from "./tipos";
 
 export async function listarDepartamentos(supabase: SupabaseClient) {
   const { data } = await supabase
@@ -103,4 +103,10 @@ export async function departamentosComEquipe(supabase: SupabaseClient): Promise<
 export async function meusMinisterios(supabase: SupabaseClient, perfilId: string): Promise<Set<string>> {
   const { data } = await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfilId);
   return new Set((data ?? []).map((x) => x.departamento_id as string));
+}
+
+/** Rodízio do ancião da semana da igreja aberta (RLS: só a própria). */
+export async function obterRodizio(supabase: SupabaseClient): Promise<RodizioSemana | null> {
+  const { data } = await supabase.from("rodizio_semana").select("*").maybeSingle<RodizioSemana>();
+  return data ?? null;
 }

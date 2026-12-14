@@ -5,6 +5,8 @@ import { enviarPush, enviarPushMembro } from "@/lib/push";
 import { porDoSol } from "@/lib/por-do-sol";
 import { mensagemSemanaAnciao } from "@/lib/semana";
 import { emailAtivo, enviarEmail, htmlAvisoEscala } from "@/lib/email/enviar";
+import { anciaoDaSemana } from "@/lib/rodizio";
+import type { RodizioSemana } from "@/lib/tipos";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { URL_SITE } from "@/lib/url";
 
@@ -30,8 +32,8 @@ export async function GET() {
   const hoje = hojeISO(agora);
   const db = supabaseAdmin();
 
-  // Sábado depois do pôr do sol (Londrina): "Feliz semana" para o ancião da semana.
-  const semana = new Date(`${hoje}T12:00:00Z`).getUTCDay() === 6 && hora * 60 + minuto >= porDoSol(hoje) ? await felizSemana(db, hoje) : null;
+  // Sexta depois do pôr do sol (Londrina), início do sábado: "Feliz semana" para o ancião da semana.
+  const semana = new Date(`${hoje}T12:00:00Z`).getUTCDay() === 5 && hora * 60 + minuto >= porDoSol(hoje) ? await felizSemana(db, hoje) : null;
 
   // Quem tem conta (membro) e acabou de ser escalado recebe "você está na escala".
   const escalados = await avisarEscalados(db, hoje);
@@ -143,55 +145,59 @@ export async function GET() {
 }
 
 /**
- * Sábado ao pôr do sol, uma vez: o ancião responsável pelo culto do próximo
- * sábado (o "ancião da semana") recebe os pregadores e as programações de
- * domingo a sábado. Uma notificação por igreja.
+ * Sexta ao pôr do sol, uma vez: o ancião da semana que começa no sábado
+ * (rodízio da igreja; sem rodízio, o responsável pelo culto de sábado) recebe
+ * os pregadores e as programações de sábado a sexta. Uma notificação por igreja.
  */
 async function felizSemana(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
   const TAREFA_SEMANA = "feliz_semana_anciao";
   const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA_SEMANA, dia: hoje });
   if (jaFoi) return { jaExecutado: true };
 
-  const inicio = somarDias(hoje, 1); // domingo
-  const fim = somarDias(hoje, 7); // sábado
-  const { data: responsaveis, error } = await db
-    .from("escala_pregacao")
-    .select("igreja_id, anciao_id, anciao:perfis(nome)")
-    .eq("data", fim)
-    .eq("culto", "sabado_manha");
+  const inicio = somarDias(hoje, 1); // sábado
+  const fim = somarDias(hoje, 7); // sexta
+  const [{ data: rodizios, error }, { data: sabados }] = await Promise.all([
+    db.from("rodizio_semana").select("igreja_id, inicio, anciaos"),
+    db.from("escala_pregacao").select("igreja_id, anciao_id").eq("data", inicio).eq("culto", "sabado_manha"),
+  ]);
   if (error) {
-    console.error("Feliz semana: falha ao ler a escala", error);
+    console.error("Feliz semana: falha ao ler o rodízio", error);
     await db.from("execucoes_agendadas").delete().eq("tarefa", TAREFA_SEMANA).eq("dia", hoje);
     return { erro: true };
   }
 
+  // Quem recebe em cada igreja: a conta do ancião do rodízio; sem rodízio, o responsável pelo culto de sábado.
+  const destino = new Map<string, string>();
+  for (const s of sabados ?? []) if (s.anciao_id) destino.set(s.igreja_id, s.anciao_id);
+  for (const r of (rodizios ?? []) as RodizioSemana[]) {
+    const a = anciaoDaSemana(r, inicio);
+    if (a?.perfil_id) destino.set(r.igreja_id, a.perfil_id);
+    else destino.delete(r.igreja_id); // rodízio sem conta para esta semana: ninguém recebe
+  }
+  const { data: nomes } = await db.from("perfis").select("id, nome").in("id", [...destino.values()]);
+  const nomeDe = new Map((nomes ?? []).map((p) => [p.id as string, p.nome as string]));
+
   const enviados: string[] = [];
-  for (const r of (responsaveis ?? []) as unknown as { igreja_id: string; anciao_id: string; anciao: { nome: string } | null }[]) {
+  for (const [igrejaId, perfilId] of destino) {
     const [{ data: pregacoes }, { data: programacoes }] = await Promise.all([
-      db
-        .from("escala_pregacao")
-        .select("data, pregador_nome")
-        .eq("igreja_id", r.igreja_id)
-        .gte("data", inicio)
-        .lte("data", fim)
-        .order("data"),
+      db.from("escala_pregacao").select("data, pregador_nome").eq("igreja_id", igrejaId).gte("data", inicio).lte("data", fim).order("data"),
       db
         .from("programacoes")
         .select("data, data_fim, titulo, hora_inicio")
-        .eq("igreja_id", r.igreja_id)
+        .eq("igreja_id", igrejaId)
         .lte("data", fim)
         .or(`data.gte.${inicio},data_fim.gte.${inicio}`)
         .order("data")
         .order("hora_inicio", { nullsFirst: true }),
     ]);
     const mensagem = mensagemSemanaAnciao({
-      nome: r.anciao?.nome ?? "",
+      nome: nomeDe.get(perfilId) ?? "",
       inicio,
       pregacoes: (pregacoes ?? []).map((p) => ({ data: p.data, pregador: p.pregador_nome })),
       programacoes: (programacoes ?? []).map((p) => ({ data: p.data < inicio ? inicio : p.data, titulo: p.titulo, hora: p.hora_inicio })),
     });
-    const aparelhos = await enviarPush([r.anciao_id], mensagem);
-    enviados.push(`${r.anciao?.nome ?? r.anciao_id}: ${aparelhos}`);
+    const aparelhos = await enviarPush([perfilId], mensagem);
+    enviados.push(`${nomeDe.get(perfilId) ?? perfilId}: ${aparelhos}`);
   }
   await db.from("execucoes_agendadas").update({ resultado: { inicio, enviados } }).eq("tarefa", TAREFA_SEMANA).eq("dia", hoje);
   return { inicio, enviados };

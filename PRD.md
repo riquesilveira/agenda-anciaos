@@ -67,6 +67,16 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Ancião da semana (rodízio)
+Cada igreja tem um rodízio (`rodizio_semana`): a ordem dos anciãos e o sábado
+em que o primeiro começa. A semana vai de **sábado a sexta** e cobre os cultos
+de sábado, domingo e quarta; o revezamento é contínuo. Itens podem ser só um
+nome (quem ainda não tem conta) ou ligados à conta. Na escala de pregação, os
+cultos sem responsável mostram "Semana de <nome>". Na sexta, ao pôr do sol
+(Londrina), a conta do ancião da semana recebe "Feliz semana" com os pregadores
+e as programações de sábado a sexta; sem rodízio, vale o responsável pelo culto
+de sábado. Só anciãos/pastor editam (Escalas → Pregação).
+
 ### Escala de pregação
 Cultos: sábado de manhã, quarta e domingo à noite (todos os do mês aparecem
 automaticamente). Um ancião (ou o pastor) **assume** o culto e vira o

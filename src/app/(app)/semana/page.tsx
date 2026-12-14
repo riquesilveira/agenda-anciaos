@@ -1,23 +1,34 @@
 import Link from "next/link";
 import { Clock, MapPin, Mic } from "lucide-react";
 import { Voltar } from "@/components/voltar";
-import { listarEscala, listarProgramacoes } from "@/lib/consultas";
+import { listarEscala, listarProgramacoes, obterRodizio } from "@/lib/consultas";
+import { anciaoDaSemana, sabadoDaSemana } from "@/lib/rodizio";
 import { dataLonga, fimDe, hojeISO, horaCurta, maiuscula, somarDias } from "@/lib/datas";
 import { nomeDoCulto } from "@/lib/pregacao";
 import { exigirPerfil } from "@/lib/sessao";
 import { ORIGENS } from "@/lib/tipos";
 
-/** Semana (domingo a sábado): pregadores e programações. Aberta pela notificação de "Feliz semana". */
+/** Semana do ancião (sábado a sexta): pregadores e programações. Aberta pela notificação de "Feliz semana". */
 export default async function Semana({ searchParams }: { searchParams: Promise<{ inicio?: string }> }) {
   const { inicio: param } = await searchParams;
   const { supabase, perfil } = await exigirPerfil();
   const hoje = hojeISO();
-  // Sem data: a semana que começa no próximo domingo (ou hoje, se for domingo).
-  const dow = new Date(`${hoje}T12:00:00`).getDay();
-  const inicio = /^\d{4}-\d{2}-\d{2}$/.test(param ?? "") ? param! : somarDias(hoje, dow === 0 ? 0 : 7 - dow);
+  // A semana vai de sábado a sexta. Sem data: a semana atual.
+  const inicio = sabadoDaSemana(/^\d{4}-\d{2}-\d{2}$/.test(param ?? "") ? param! : hoje);
   const fim = somarDias(inicio, 6);
-  const [escala, programacoes] = await Promise.all([listarEscala(supabase, inicio, fim), listarProgramacoes(supabase, inicio, fim)]);
-  const responsavel = escala.find((e) => e.data === fim && e.culto === "sabado_manha");
+  const [escala, programacoes, rodizio] = await Promise.all([
+    listarEscala(supabase, inicio, fim),
+    listarProgramacoes(supabase, inicio, fim),
+    obterRodizio(supabase),
+  ]);
+  // Ancião da semana: o do rodízio; sem rodízio, o responsável pelo culto de sábado.
+  const doRodizio = anciaoDaSemana(rodizio, inicio);
+  const sabado = escala.find((e) => e.data === inicio && e.culto === "sabado_manha");
+  const responsavel = doRodizio
+    ? { nome: doRodizio.nome, id: doRodizio.perfil_id ?? null }
+    : sabado?.anciao
+      ? { nome: sabado.anciao.nome, id: sabado.anciao_id }
+      : null;
   const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i));
 
   return (
@@ -28,14 +39,14 @@ export default async function Semana({ searchParams }: { searchParams: Promise<{
           Semana de {Number(inicio.slice(8))}/{inicio.slice(5, 7)} a {Number(fim.slice(8))}/{fim.slice(5, 7)}
         </p>
         <h1 className="mt-1 text-2xl font-bold">
-          {responsavel?.anciao
-            ? responsavel.anciao_id === perfil.id
+          {responsavel
+            ? responsavel.id === perfil.id
               ? `Feliz semana, ${perfil.nome.split(" ")[0]}! 🙏`
-              : `Semana de ${responsavel.anciao.nome}`
+              : `Semana de ${responsavel.nome}`
             : "Semana"}
         </h1>
         <p className="mt-1 text-sm text-indigo-100">
-          {responsavel?.anciao ? "Ancião responsável pelo culto de sábado." : "Ainda sem ancião no culto de sábado desta semana."}
+          {responsavel ? "Ancião da semana: cultos de sábado, domingo e quarta." : "Ainda sem ancião nesta semana."}
         </p>
       </div>
 

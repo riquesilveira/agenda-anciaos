@@ -7,14 +7,16 @@ import { NovoPregadorRapido } from "@/components/novo-pregador-rapido";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, meusMinisterios, nomeDaIgreja } from "@/lib/consultas";
+import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, meusMinisterios, nomeDaIgreja, obterRodizio } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
 import { cultosComEspeciais, nomeDoCulto, siglasAnciaos } from "@/lib/pregacao";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
+import { anciaoDaSemana } from "@/lib/rodizio";
 import { assumirCulto } from "../acoes";
+import { RodizioSemanaCartao } from "./rodizio-semana";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -25,12 +27,13 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   const { supabase, perfil } = await exigirPerfil();
   const hoje = hojeISO();
   const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7);
-  const [escala, igreja, perfis, departamentos, comEquipe] = await Promise.all([
+  const [escala, igreja, perfis, departamentos, comEquipe, rodizio] = await Promise.all([
     listarEscala(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     nomeDaIgreja(supabase),
     listarPerfis(supabase),
     listarDepartamentos(supabase),
     departamentosComEquipe(supabase),
+    obterRodizio(supabase),
   ]);
   const ancionato = perfis.filter((x) => ehLideranca(x));
   const siglas = siglasAnciaos(ancionato);
@@ -146,6 +149,13 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         )}
       </Moldura>
 
+      <RodizioSemanaCartao
+        rodizio={rodizio}
+        hoje={hoje}
+        podeEditar={lideranca}
+        ancionato={ancionato.map((a) => ({ id: a.id, nome: a.nome }))}
+      />
+
       <ul className="space-y-2">
         {cultos.map((c) => {
           const e = porChave.get(`${c.data}|${c.culto}`);
@@ -175,6 +185,8 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
                             Resp.: {meu ? "você" : e.anciao?.nome ?? "—"}
                           </span>
                         </>
+                      ) : anciaoDaSemana(rodizio, c.data) ? (
+                        <span className="text-slate-500">Semana de {anciaoDaSemana(rodizio, c.data)!.nome}</span>
                       ) : (
                         <span className="text-slate-400">Sem ancião responsável</span>
                       )}
