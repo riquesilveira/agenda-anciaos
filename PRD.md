@@ -76,7 +76,7 @@ semana fica com a cor do ancião no calendário (legenda ao lado) e os cultos se
 responsável mostram "Semana de <nome>". Na sexta, ao pôr do sol
 (Londrina), a conta do ancião da semana recebe "Feliz semana" com os pregadores
 e as programações de sábado a sexta; sem rodízio, vale o responsável pelo culto
-de sábado. Só anciãos/pastor editam (Escalas → Pregação).
+de sábado. Edição do rodízio: por enquanto direto no banco (sem tela).
 
 ### Escala de pregação
 Cultos: sábado de manhã, quarta e domingo à noite (todos os do mês aparecem

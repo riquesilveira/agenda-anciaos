@@ -43,12 +43,3 @@ export function anciaoDaSemana(rodizio: Pick<RodizioSemana, "inicio" | "anciaos"
   const indice = semanas % rodizio.anciaos.length;
   return { ...rodizio.anciaos[indice], indice };
 }
-
-/** Próximas semanas do rodízio a partir de `data`: sábado de início e o ancião. */
-export function proximasSemanas(rodizio: Pick<RodizioSemana, "inicio" | "anciaos"> | null, data: string, quantas: number) {
-  const primeira = sabadoDaSemana(data < (rodizio?.inicio ?? data) ? rodizio!.inicio : data);
-  return Array.from({ length: quantas }, (_, i) => {
-    const sabado = somarDias(primeira, 7 * i);
-    return { sabado, anciao: anciaoDaSemana(rodizio, sabado) };
-  });
-}

@@ -16,7 +16,6 @@ import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
 import { assumirCulto } from "../acoes";
-import { RodizioSemanaCartao } from "./rodizio-semana";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -178,13 +177,6 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
           />
         )}
       </Moldura>
-
-      <RodizioSemanaCartao
-        rodizio={rodizio}
-        hoje={hoje}
-        podeEditar={lideranca}
-        ancionato={ancionato.map((a) => ({ id: a.id, nome: a.nome }))}
-      />
 
       <ul className="space-y-2">
         {cultos.map((c) => {
