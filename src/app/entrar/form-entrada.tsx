@@ -316,13 +316,13 @@ export function FormEntrada({
 
       <div>
         <label className="rotulo" htmlFor="whatsapp">
-          WhatsApp{" "}
-          <span className="font-normal text-slate-400">(opcional)</span>
+          WhatsApp
         </label>
         <input
           className="campo"
           id="whatsapp"
           name="whatsapp"
+          required
           inputMode="tel"
           autoComplete="tel"
           placeholder="(43) 99999-9999"

@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { enviarPush } from "@/lib/push";
 import { supabaseAdmin, supabaseServidor } from "@/lib/supabase/servidor";
 import { MAX_LIDERES } from "@/lib/permissoes";
+import { prepararWhatsapp } from "@/lib/resumo";
 import { igrejaParaEntrada, type IgrejaParaEntrada } from "./dados";
 
 export interface EstadoEntrada {
@@ -15,7 +16,9 @@ export interface EstadoEntrada {
 async function lerFormulario(form: FormData) {
   const igreja = await igrejaParaEntrada(String(form.get("igreja_id") ?? ""));
   const nome = String(form.get("nome") ?? "").trim().slice(0, 80);
-  const whatsapp = String(form.get("whatsapp") ?? "").trim().slice(0, 30) || null;
+  // WhatsApp obrigatório; guardado já formatado, ex: (43) 99999-9999.
+  const zap = prepararWhatsapp(String(form.get("whatsapp") ?? "").slice(0, 30), null);
+  const whatsapp = zap.valor;
   // Líder de departamento ou ancião (ancião não precisa de departamento).
   const escolhidos = form.getAll("departamento_id").map(String);
   // "Ancionato" vem como um departamento especial na lista.
@@ -32,6 +35,8 @@ async function lerFormulario(form: FormData) {
     ? "Escolha se você é líder ou participante."
     : !igreja
     ? "Escolha a sua igreja."
+    : !whatsapp
+    ? zap.erro ?? "Informe o seu WhatsApp com DDD."
     : !nome
       ? "Informe seu nome."
       : comoMembro && !ministerios.length
