@@ -54,8 +54,11 @@ export function GradeEscala({
               key={d}
               data-pregacao-dia={clicavel ? d : undefined}
               title={semana ? `Semana de ${semana.nome}` : undefined}
-              className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b border-slate-200/80 p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
-                semana ? `${corDoRodizio(semana, semana.indice).fundo} ring-2 ring-inset ${corDoRodizio(semana, semana.indice).borda}` : ""
+              className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
+                semana
+                  ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.
+                    `border-transparent ${corDoRodizio(semana, semana.indice).fundo} ring-1 ring-inset ${corDoRodizio(semana, semana.indice).borda}`
+                  : "border-slate-200/80"
               } ${clicavel ? `cursor-pointer transition ${semana ? "hover:brightness-95" : "hover:bg-slate-50"}` : ""} ${
                 d < hoje && doDia.length ? "opacity-60" : ""
               }`}
@@ -64,7 +67,8 @@ export function GradeEscala({
                 <NumeroDia dia={d} hoje={hoje} foraDoMes={foraDoMes} />
               </span>
               {doDia.map(({ c, e }) => {
-                const quem = e ? siglas.get(e.anciao_id) : undefined;
+                // Com rodízio, a cor da semana já diz de quem é: sem a bolinha do responsável.
+                const quem = e && !rodizio?.anciaos.length ? siglas.get(e.anciao_id) : undefined;
                 const titulo = `${nomeDoCulto({ culto: c.culto, titulo: e?.titulo })}${e?.pregador_nome ? ` · ${e.pregador_nome}` : ""}`;
                 const classe =
                   "flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-2 border-l-indigo-500 bg-indigo-50 px-1 py-1 text-left text-[10px] leading-tight font-semibold text-indigo-900 hover:bg-indigo-100 sm:px-2 sm:text-xs";

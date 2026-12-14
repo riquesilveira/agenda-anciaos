@@ -130,10 +130,12 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
                 <p className="text-xs text-slate-500">Cada cor no calendário é a semana (sábado a sexta) de um ancião.</p>
               </div>
             )}
-            <div className={`space-y-2 ${legendaSemana ? "border-t border-slate-200 pt-5" : ""}`}>
-              <TituloLateral>Responsável pelo culto</TituloLateral>
-              {legenda}
-            </div>
+            {!legendaSemana && (
+              <div className="space-y-2">
+                <TituloLateral>Responsável pelo culto</TituloLateral>
+                {legenda}
+              </div>
+            )}
             <div className="border-t border-slate-200 pt-5">{resumo}</div>
           </>
         }
@@ -151,10 +153,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
               {legendaSemana}
             </div>
           )}
-          <div className="space-y-1.5">
-            {legendaSemana && <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Responsável pelo culto</p>}
-            {legenda}
-          </div>
+          {!legendaSemana && legenda}
           {resumo}
         </div>
         <DeslizarMes mes={mes} anterior={`/escalas?mes=${mesVizinho(mes, -1)}`} proximo={`/escalas?mes=${mesVizinho(mes, 1)}`}>
