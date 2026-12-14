@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { datasDoMes, sortearEscala } from "../sorteio";
+
+const sabados = ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30"];
+
+describe("escala automática", () => {
+  it("datas do mês pelos dias da semana, a partir de hoje", () => {
+    expect(datasDoMes("2027-01", [6], "2027-01-01")).toEqual(sabados);
+    expect(datasDoMes("2027-01", [6], "2027-01-10")).toEqual(sabados.slice(2));
+    expect(datasDoMes("2027-01", [0, 3], "2027-01-25")).toEqual(["2027-01-27", "2027-01-31"]);
+  });
+
+  it("equilibra: todos com quantidades parecidas, sem repetir no dia", () => {
+    const plano = sortearEscala({ datas: sabados, membros: ["a", "b", "c", "d"], porDia: 2 });
+    const vezes = new Map<string, number>();
+    for (const lista of plano.values()) {
+      expect(new Set(lista).size).toBe(lista.length);
+      expect(lista).toHaveLength(2);
+      for (const m of lista) vezes.set(m, (vezes.get(m) ?? 0) + 1);
+    }
+    const contagens = [...vezes.values()];
+    expect(Math.max(...contagens) - Math.min(...contagens)).toBeLessThanOrEqual(1);
+  });
+
+  it("evita a mesma pessoa em dias seguidos quando dá", () => {
+    const plano = sortearEscala({ datas: sabados, membros: ["a", "b", "c", "d"], porDia: 2 });
+    const dias = sabados.map((d) => plano.get(d)!);
+    for (let i = 1; i < dias.length; i++) expect(dias[i].some((m) => dias[i - 1].includes(m))).toBe(false);
+  });
+
+  it("mantém quem já está escalado e só completa o que falta", () => {
+    const plano = sortearEscala({
+      datas: sabados.slice(0, 2),
+      membros: ["a", "b", "c"],
+      porDia: 2,
+      jaEscalados: new Map([["2027-01-02", ["a", "b"]], ["2027-01-09", ["c"]]]),
+    });
+    expect(plano.has("2027-01-02")).toBe(false); // já completo
+    expect(plano.get("2027-01-09")).toHaveLength(1);
+    expect(plano.get("2027-01-09")).not.toContain("c");
+  });
+
+  it("equipe menor que o pedido: escala quem tem", () => {
+    const plano = sortearEscala({ datas: ["2027-01-02"], membros: ["a"], porDia: 3 });
+    expect(plano.get("2027-01-02")).toEqual(["a"]);
+  });
+});

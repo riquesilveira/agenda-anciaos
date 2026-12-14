@@ -67,6 +67,14 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Escala automática
+Na escala de um departamento, quem monta (líder ou ancião) tem "Escala
+automática": escolhe os dias da semana e quantas pessoas por dia; o sistema
+sorteia a equipe (`sortearEscala`, em `src/lib/sorteio.ts`) equilibrando quantas
+vezes cada um entra, sem repetir a pessoa no mesmo dia e evitando dias
+seguidos. Mostra a prévia ("Sortear de novo") e só grava ao "Salvar escala".
+Completa o que falta no mês (a partir de hoje); quem já estava continua.
+
 ### Caixa de notificações (sininho)
 Anciãos/pastor (da própria igreja) e o master (de todas) têm um sininho no topo
 com as não lidas: cadastros novos pelo link (líder, participante, pedido de

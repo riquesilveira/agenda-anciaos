@@ -24,6 +24,7 @@ import {
   trocarPessoaDia,
 } from "../../../acoes";
 import { FormDia } from "./form-dia";
+import { EscalaAutomatica } from "./escala-automatica";
 import { MensagemAviso } from "./mensagem-aviso";
 
 
@@ -385,6 +386,11 @@ export function QuadroEscala({
       <Moldura lateral={podeEditar ? <div className="space-y-3">{equipeECompartilhar("lateral")}</div> : compartilhar}>
         {cabecalho}
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
+        {podeEditar && membros.length > 0 && (
+          <div className="px-4 pb-3 sm:px-5">
+            <EscalaAutomatica departamentoId={departamento.id} mes={mes} hoje={hoje} membros={membros} dias={dias} />
+          </div>
+        )}
         {!podeEditar && compartilhar && <div className="px-4 pb-3 lg:hidden">{compartilhar}</div>}
           {podeEditar && atalhos.length > 0 && (
             <div className="flex flex-wrap gap-2 px-4 pb-3 sm:px-5">

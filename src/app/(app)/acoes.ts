@@ -807,6 +807,27 @@ export async function escalarNaData(
   return { diaId, pessoaId: r.id };
 }
 
+/**
+ * Grava a escala automática (prévia aceita pelo líder): para cada data, cria o
+ * dia se precisar e acrescenta as pessoas. RLS garante que só o líder do
+ * departamento (ou um ancião) grava. Quem já estava no dia não é duplicado.
+ */
+export async function salvarEscalaSorteada(
+  departamentoId: string,
+  plano: { data: string; membros: string[] }[],
+): Promise<{ erro?: string; escalados?: number }> {
+  let escalados = 0;
+  for (const { data, membros } of plano.slice(0, 62)) {
+    for (const membroId of [...new Set(membros)].slice(0, 10)) {
+      const r = await escalarNaData(departamentoId, data, membroId);
+      if (r.erro && !escalados) return { erro: r.erro };
+      if (!r.erro) escalados++;
+    }
+  }
+  revalidatePath("/escalas", "layout");
+  return { escalados };
+}
+
 /** Culto ainda sem responsável: quem cadastra o pregador já assume o culto. */
 /**
  * Cadastro rápido do pregador (clicar no dia da escala de pregação). Se o culto
