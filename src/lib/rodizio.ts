@@ -12,7 +12,7 @@ const diasEntre = (de: string, ate: string) =>
 
 /**
  * Cores do rodízio. Cada ancião tem a sua (guardada no rodízio); sem cor
- * escolhida, vai pela posição na lista. Na grade: só o contorno fino a 80% (fundo branco), sem espaço entre os dias da mesma semana; ao passar o mouse, a semana toda ganha o `destaque`; na legenda: o ponto. Classes inteiras (o Tailwind precisa vê-las).
+ * escolhida, vai pela posição na lista. Na grade: só o contorno fino a 80% (fundo branco), sem espaço entre os dias da mesma semana; ao passar o mouse, o dia ganha o `destaque`; na legenda: o ponto. Classes inteiras (o Tailwind precisa vê-las).
  */
 export const CORES_RODIZIO = {
   azul: { rotulo: "Azul", borda: "ring-blue-400/80", fundo: "bg-white", destaque: "#dbeafe", ponto: "bg-blue-500" },

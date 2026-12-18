@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CabecalhoSemana, NumeroDia } from "@/components/moldura";
 import { nomeDoCulto, type CultoDoMes } from "@/lib/pregacao";
-import { anciaoDaSemana, corDoRodizio, sabadoDaSemana } from "@/lib/rodizio";
+import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
 import type { Pregacao, RodizioSemana } from "@/lib/tipos";
 
 /**
@@ -34,15 +34,13 @@ export function GradeEscala({
     format(d, "yyyy-MM-dd"),
   );
 
-  // Passar o mouse num dia destaca a semana inteira do ancião (sábado a sexta), no tom da cor dele.
-  const destaques = new Map<string, string>();
+  // Passar o mouse num dia destaca só aquele quadro, no tom da cor do ancião da semana.
+  const destaques = new Set<string>();
   for (const d of dias) {
     const semana = d.startsWith(mes) ? anciaoDaSemana(rodizio, d) : null;
-    if (semana) destaques.set(sabadoDaSemana(d), corDoRodizio(semana, semana.indice).destaque);
+    if (semana) destaques.add(corDoRodizio(semana, semana.indice).destaque);
   }
-  const css = [...destaques]
-    .map(([s, cor]) => `.grade-pregacao:has([data-semana="${s}"]:hover) [data-semana="${s}"]{background-color:${cor}}`)
-    .join("");
+  const css = [...destaques].map((cor) => `.grade-pregacao [data-destaque="${cor}"]:hover{background-color:${cor}}`).join("");
 
   return (
     <div>
@@ -65,7 +63,7 @@ export function GradeEscala({
               key={d}
               data-pregacao-dia={clicavel ? d : undefined}
               title={semana ? `Semana de ${semana.nome}` : undefined}
-              data-semana={semana ? sabadoDaSemana(d) : undefined}
+              data-destaque={semana ? corDoRodizio(semana, semana.indice).destaque : undefined}
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
                 semana
                   ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.
