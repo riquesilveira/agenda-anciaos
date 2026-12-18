@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CabecalhoSemana, NumeroDia } from "@/components/moldura";
 import { nomeDoCulto, type CultoDoMes } from "@/lib/pregacao";
-import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
+import { anciaoDaSemana, corDoRodizio, sabadoDaSemana } from "@/lib/rodizio";
 import type { Pregacao, RodizioSemana } from "@/lib/tipos";
 
 /**
@@ -34,13 +34,19 @@ export function GradeEscala({
     format(d, "yyyy-MM-dd"),
   );
 
-  // Passar o mouse num dia destaca só aquele quadro, no tom da cor do ancião da semana.
-  const destaques = new Set<string>();
+  // Passar o mouse num dia: a semana inteira do ancião acende (cor a 20%) e o dia sob o mouse fica mais forte (40%).
+  const semanas = new Map<string, string>();
   for (const d of dias) {
     const semana = d.startsWith(mes) ? anciaoDaSemana(rodizio, d) : null;
-    if (semana) destaques.add(corDoRodizio(semana, semana.indice).destaque);
+    if (semana) semanas.set(sabadoDaSemana(d), corDoRodizio(semana, semana.indice).rgb);
   }
-  const css = [...destaques].map((cor) => `.grade-pregacao [data-destaque="${cor}"]:hover{background-color:${cor}}`).join("");
+  const css = [...semanas]
+    .map(
+      ([s, rgb]) =>
+        `.grade-pregacao:has([data-semana="${s}"]:hover) [data-semana="${s}"]{background-color:rgb(${rgb} / .2)}` +
+        `.grade-pregacao.grade-pregacao [data-semana="${s}"][data-semana]:hover{background-color:rgb(${rgb} / .4)}`,
+    )
+    .join("");
 
   return (
     <div>
@@ -63,7 +69,7 @@ export function GradeEscala({
               key={d}
               data-pregacao-dia={clicavel ? d : undefined}
               title={semana ? `Semana de ${semana.nome}` : undefined}
-              data-destaque={semana ? corDoRodizio(semana, semana.indice).destaque : undefined}
+              data-semana={semana ? sabadoDaSemana(d) : undefined}
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
                 semana
                   ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.

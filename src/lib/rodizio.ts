@@ -12,17 +12,17 @@ const diasEntre = (de: string, ate: string) =>
 
 /**
  * Cores do rodízio. Cada ancião tem a sua (guardada no rodízio); sem cor
- * escolhida, vai pela posição na lista. Na grade: só o contorno fino a 80% (fundo branco), sem espaço entre os dias da mesma semana; ao passar o mouse, o dia ganha o `destaque`; na legenda: o ponto. Classes inteiras (o Tailwind precisa vê-las).
+ * escolhida, vai pela posição na lista. Na grade: só o contorno fino a 80% (fundo branco), sem espaço entre os dias da mesma semana; ao passar o mouse, a semana acende com a cor a 20% e o dia sob o mouse fica mais forte (`rgb`); na legenda: o ponto. Classes inteiras (o Tailwind precisa vê-las).
  */
 export const CORES_RODIZIO = {
-  azul: { rotulo: "Azul", borda: "ring-blue-400/80", fundo: "bg-white", destaque: "#dbeafe", ponto: "bg-blue-500" },
-  verde: { rotulo: "Verde", borda: "ring-emerald-400/80", fundo: "bg-white", destaque: "#d1fae5", ponto: "bg-emerald-500" },
-  vermelho: { rotulo: "Vermelho", borda: "ring-red-400/80", fundo: "bg-white", destaque: "#fee2e2", ponto: "bg-red-500" },
-  amarelo: { rotulo: "Amarelo", borda: "ring-amber-400/80", fundo: "bg-white", destaque: "#fef3c7", ponto: "bg-amber-400" },
-  roxo: { rotulo: "Roxo", borda: "ring-violet-400/80", fundo: "bg-white", destaque: "#ede9fe", ponto: "bg-violet-500" },
-  laranja: { rotulo: "Laranja", borda: "ring-orange-400/80", fundo: "bg-white", destaque: "#ffedd5", ponto: "bg-orange-500" },
-  rosa: { rotulo: "Rosa", borda: "ring-pink-400/80", fundo: "bg-white", destaque: "#fce7f3", ponto: "bg-pink-500" },
-  cinza: { rotulo: "Cinza", borda: "ring-slate-400/80", fundo: "bg-white", destaque: "#f1f5f9", ponto: "bg-slate-500" },
+  azul: { rotulo: "Azul", borda: "ring-blue-400/80", fundo: "bg-white", rgb: "96 165 250", ponto: "bg-blue-500" },
+  verde: { rotulo: "Verde", borda: "ring-emerald-400/80", fundo: "bg-white", rgb: "52 211 153", ponto: "bg-emerald-500" },
+  vermelho: { rotulo: "Vermelho", borda: "ring-red-400/80", fundo: "bg-white", rgb: "248 113 113", ponto: "bg-red-500" },
+  amarelo: { rotulo: "Amarelo", borda: "ring-amber-400/80", fundo: "bg-white", rgb: "251 191 36", ponto: "bg-amber-400" },
+  roxo: { rotulo: "Roxo", borda: "ring-violet-400/80", fundo: "bg-white", rgb: "167 139 250", ponto: "bg-violet-500" },
+  laranja: { rotulo: "Laranja", borda: "ring-orange-400/80", fundo: "bg-white", rgb: "251 146 60", ponto: "bg-orange-500" },
+  rosa: { rotulo: "Rosa", borda: "ring-pink-400/80", fundo: "bg-white", rgb: "244 114 182", ponto: "bg-pink-500" },
+  cinza: { rotulo: "Cinza", borda: "ring-slate-400/80", fundo: "bg-white", rgb: "148 163 184", ponto: "bg-slate-500" },
 } as const;
 export type CorRodizio = keyof typeof CORES_RODIZIO;
 const ORDEM_CORES = Object.keys(CORES_RODIZIO) as CorRodizio[];
