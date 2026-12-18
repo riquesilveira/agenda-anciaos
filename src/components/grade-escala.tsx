@@ -59,7 +59,7 @@ export function GradeEscala({
                   ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.
                     `border-transparent ${corDoRodizio(semana, semana.indice).fundo} ring-1 ring-inset ${corDoRodizio(semana, semana.indice).borda}`
                   : "border-slate-200/80"
-              } ${clicavel ? `cursor-pointer transition ${semana ? "hover:brightness-95" : "hover:bg-slate-50"}` : ""} ${
+              } ${clicavel ? "cursor-pointer transition hover:bg-slate-50" : ""} ${
                 d < hoje && doDia.length ? "opacity-60" : ""
               }`}
             >
