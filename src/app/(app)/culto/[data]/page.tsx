@@ -43,7 +43,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     escalas.set(d.departamento_id, [...(escalas.get(d.departamento_id) ?? []), ...pessoas]);
   }
   const anterior = somarDias(data, -7);
-  // Só aparece o que os líderes já colocaram nas escalas.
+  // Todas as etapas do programa; cada uma mostra quem os líderes já escalaram.
   const etapas = montarPrograma(modelo?.itens?.length ? modelo.itens : modeloPadrao(departamentos), {
     escalas,
     nomeDepartamento: new Map(departamentos.map((d) => [d.id, d.nome])),
@@ -81,14 +81,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
           <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
         </div>
       </div>
-      {etapas.some((e) => e.pessoas.length) ? (
-        <LinhaDoCulto etapas={etapas.filter((e) => e.pessoas.length)} />
-      ) : (
-        <p className="cartao text-sm text-slate-600">
-          Ainda não há escalas para este sábado. Quando os líderes montarem as escalas (Música, Escola Sabatina, pregação…), as
-          etapas aparecem aqui.
-        </p>
-      )}
+      <LinhaDoCulto etapas={etapas} />
     </div>
   );
 }
