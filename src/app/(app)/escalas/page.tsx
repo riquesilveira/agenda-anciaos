@@ -64,7 +64,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       comEquipe={comEquipe}
       editaveis={new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id))}
       podeAbrirOutros={lideranca}
-      meus={await escalasVisiveis(supabase, perfil, departamentos)}
+      meus={await escalasVisiveis(supabase, perfil)}
     />
   );
   // Legenda das cores do calendário: cada cor é a semana de um ancião do rodízio.

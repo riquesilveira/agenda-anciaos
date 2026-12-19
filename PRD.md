@@ -68,10 +68,10 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 estiver configurada.
 
 ### Quem vê quais escalas
-Anciãos/pastor: todas. Líder: a do departamento que lidera + as que escolher
-acompanhar. Participante: as que escolheu acompanhar. A escolha fica em Minha
-conta → "Ministérios que acompanho" (`perfil_ministerios`), e muda a qualquer
-hora. A escala de outro departamento por link direto volta para /escalas.
+Anciãos/pastor: todas. Líder: todas as que têm equipe, com o próprio
+departamento primeiro (marcado "seu") e a aba Escalas abrindo nele.
+Participante: as que escolheu acompanhar, em Minha conta → "Ministérios que
+acompanho" (`perfil_ministerios`), que muda a qualquer hora. A escala de outro departamento por link direto volta para /escalas.
 
 ### Menu
 Calendário e Escalas para todos; "Igreja" (rota /departamentos: link de entrada,

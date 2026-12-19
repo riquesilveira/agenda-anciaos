@@ -31,8 +31,8 @@ export default async function EscalaDepartamento({
   ]);
   const departamento = departamentos.find((d) => d.id === dep);
   if (!departamento) notFound();
-  // Líder/participante só abre a escala dos departamentos que lidera ou acompanha.
-  const visiveis = await escalasVisiveis(supabase, perfil, departamentos);
+  // Participante só abre a escala dos ministérios que acompanha.
+  const visiveis = await escalasVisiveis(supabase, perfil);
   if (visiveis && !visiveis.has(dep)) redirect("/escalas");
   const [membrosBase, diasBase, programacoesMes, { data: mensagem }, perfis] = await Promise.all([
     listarMembros(supabase, dep),

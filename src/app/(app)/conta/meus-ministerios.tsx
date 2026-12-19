@@ -8,12 +8,9 @@ import { salvarMeusMinisterios } from "../acoes";
 export function MeusMinisterios({
   departamentos,
   marcados,
-  lider = false,
 }: {
   departamentos: { id: string; nome: string; sigla: string | null }[];
   marcados: string[];
-  /** Líder: o próprio departamento já aparece; aqui são os outros que quer acompanhar. */
-  lider?: boolean;
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -32,9 +29,7 @@ export function MeusMinisterios({
       <div>
         <h2 className="font-semibold">Ministérios que acompanho</h2>
         <p className="text-sm text-slate-500">
-          {lider
-            ? "Além do seu departamento, escolha as escalas de outros ministérios que você quer ver."
-            : "Escolha as escalas que você quer ver na aba Escalas."}
+          Escolha as escalas que você quer ver na aba Escalas.
         </p>
       </div>
       <EscolherMinisterios departamentos={departamentos} marcados={marcados} aoMudar={() => setMsg(null)} />

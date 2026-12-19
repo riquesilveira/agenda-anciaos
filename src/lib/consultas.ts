@@ -121,16 +121,14 @@ export async function temEscalaPregacao(supabase: SupabaseClient): Promise<boole
 }
 
 /**
- * Departamentos cuja escala a pessoa vê (abas de Escalas). Anciãos/pastor: todos
- * (undefined). Líder: os que lidera + os que acompanha. Participante: os que acompanha.
+ * Departamentos cuja escala a pessoa vê (abas de Escalas). Anciãos/pastor e
+ * líderes: todos (undefined; o do líder vem primeiro, marcado "seu").
+ * Participante: os que acompanha (Minha conta → Ministérios que acompanho).
  */
 export async function escalasVisiveis(
   supabase: SupabaseClient,
   perfil: Pick<Perfil, "id" | "papel">,
-  departamentos: Departamento[],
 ): Promise<Set<string> | undefined> {
-  if (perfil.papel === "anciao" || perfil.papel === "pastor") return undefined;
-  const acompanha = await meusMinisterios(supabase, perfil.id);
-  for (const d of departamentos) if (d.lideres?.some((l) => l.perfil_id === perfil.id)) acompanha.add(d.id);
-  return acompanha;
+  if (perfil.papel !== "membro") return undefined;
+  return meusMinisterios(supabase, perfil.id);
 }

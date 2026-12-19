@@ -29,10 +29,10 @@ export default async function PaginaCalendario({
 
   // "meus": departamentos que a pessoa acompanha (ancião responsável) ou lidera.
   // Membro: os ministérios em que serve.
-  // Líder: os que lidera + os que acompanha; participante: os que acompanha; ancião: os que acompanha como responsável.
+  // Participante: os ministérios que acompanha; líder: os que lidera; ancião: os de que é responsável.
   const meusDeps =
-    perfil.papel === "membro" || perfil.papel === "lider"
-      ? [...((await escalasVisiveis(supabase, perfil, departamentos)) ?? [])]
+    perfil.papel === "membro"
+      ? [...((await escalasVisiveis(supabase, perfil)) ?? [])]
       : departamentos.filter((d) => d.anciao_id === perfil.id || d.lideres?.some((l) => l.perfil_id === perfil.id)).map((d) => d.id);
   const podeCriarEm = departamentosParaCriar(perfil, departamentos);
   const soLocal = perfil.papel === "lider";

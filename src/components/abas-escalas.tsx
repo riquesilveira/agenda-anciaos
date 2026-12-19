@@ -22,7 +22,7 @@ export function AbasEscalas({
   editaveis: Set<string>;
   /** Anciãos/pastor: menu para começar a escala de qualquer departamento. */
   podeAbrirOutros: boolean;
-  /** Líder/participante: só os departamentos que lidera ou acompanha (Minha conta → Ministérios que acompanho). */
+  /** Participante: só os ministérios que acompanha (Minha conta → Ministérios que acompanho). */
   meus?: Set<string>;
   /** Esconde a aba Pregação (ninguém do ancionato preencheu ainda e a pessoa não é do ancionato). */
   semPregacao?: boolean;
@@ -33,7 +33,7 @@ export function AbasEscalas({
       ? departamentos.filter((d) => meus.has(d.id) || d.id === ativa)
       : departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa)
   ).sort((a, b) => Number(editaveis.has(b.id)) - Number(editaveis.has(a.id)));
-  const dele = meus !== undefined; // líder/participante: destaca o próprio
+  const dele = !podeAbrirOutros && editaveis.size > 0; // líder: o próprio departamento primeiro, marcado "seu"
   const outros = departamentos.filter((d) => !visiveis.includes(d) && (!meus || comEquipe.has(d.id)));
   const classe = (on: boolean) =>
     `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
