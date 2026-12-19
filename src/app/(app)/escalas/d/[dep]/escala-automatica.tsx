@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Shuffle, X } from "lucide-react";
 import { datasDoMes, sortearEscala } from "@/lib/sorteio";
@@ -36,8 +36,22 @@ export function EscalaAutomatica({
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  const [diasSemana, setDiasSemana] = useState<number[]>([6]);
-  const [porDia, setPorDia] = useState(2);
+  // Dias da semana escolhidos e quantas pessoas em cada (ex: sáb 6, dom 3, qua 2).
+  const [porDiaSemana, setPorDiaSemana] = useState<Record<number, number>>({ 6: 2 });
+  const diasSemana = Object.keys(porDiaSemana).map(Number);
+  const chave = `7lider-escala-auto-${departamentoId}`;
+  // Lembra a última configuração deste ministério neste aparelho.
+  useEffect(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(chave) ?? "null");
+      if (salvo && typeof salvo === "object") setPorDiaSemana(salvo);
+    } catch {}
+  }, [chave]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(chave, JSON.stringify(porDiaSemana));
+    } catch {}
+  }, [chave, porDiaSemana]);
   const [plano, setPlano] = useState<Map<string, string[]> | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, iniciar] = useTransition();
@@ -52,7 +66,14 @@ export function EscalaAutomatica({
 
   const sortear = () => {
     setErro("");
-    setPlano(sortearEscala({ datas, membros: membros.map((m) => m.id), porDia, jaEscalados }));
+    setPlano(
+      sortearEscala({
+        datas,
+        membros: membros.map((m) => m.id),
+        porDia: (d) => porDiaSemana[new Date(`${d}T12:00:00Z`).getUTCDay()] ?? 1,
+        jaEscalados,
+      }),
+    );
   };
   const fechar = () => {
     setAberto(false);
@@ -102,7 +123,12 @@ export function EscalaAutomatica({
                 title={DIA_LONGO[i]}
                 onClick={() => {
                   setPlano(null);
-                  setDiasSemana((l) => (on ? l.filter((x) => x !== i) : [...l, i]));
+                  setPorDiaSemana((atual) => {
+                    const novo = { ...atual };
+                    if (on) delete novo[i];
+                    else novo[i] = 2;
+                    return novo;
+                  });
                 }}
                 className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${
                   on ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200"
@@ -115,26 +141,35 @@ export function EscalaAutomatica({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <label className="rotulo !mb-0" htmlFor="por_dia">
-          Pessoas por dia
-        </label>
-        <select
-          id="por_dia"
-          className="campo w-20"
-          value={porDia}
-          onChange={(e) => {
-            setPlano(null);
-            setPorDia(Number(e.target.value));
-          }}
-        >
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </div>
+      {diasSemana.length > 0 && (
+        <div>
+          <span className="rotulo">Pessoas por dia</span>
+          <div className="space-y-1.5">
+            {[6, 0, 1, 2, 3, 4, 5]
+              .filter((d) => diasSemana.includes(d))
+              .map((d) => (
+                <label key={d} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-1.5 ring-1 ring-slate-200">
+                  <span className="text-sm font-medium text-slate-700 capitalize">{DIA_LONGO[d]}</span>
+                  <select
+                    className="campo w-20 py-1"
+                    aria-label={`Pessoas no ${DIA_LONGO[d]}`}
+                    value={porDiaSemana[d]}
+                    onChange={(e) => {
+                      setPlano(null);
+                      setPorDiaSemana((atual) => ({ ...atual, [d]: Number(e.target.value) }));
+                    }}
+                  >
+                    {Array.from({ length: 12 }, (_, n) => n + 1).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+          </div>
+        </div>
+      )}
 
       {!plano && (
         <button type="button" className="botao w-full" disabled={!datas.length || !membros.length} onClick={sortear}>

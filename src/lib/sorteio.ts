@@ -8,12 +8,14 @@
 export function sortearEscala(opcoes: {
   datas: string[];
   membros: string[];
-  porDia: number;
+  /** Pessoas por dia: um número para todos ou um por data (ex: sábado 6, domingo 3). */
+  porDia: number | ((data: string) => number);
   /** Quem já está em cada data (fica e conta no equilíbrio). */
   jaEscalados?: Map<string, string[]>;
   aleatorio?: () => number;
 }): Map<string, string[]> {
-  const { membros, porDia, aleatorio = Math.random } = opcoes;
+  const { membros, aleatorio = Math.random } = opcoes;
+  const quantos = typeof opcoes.porDia === "function" ? opcoes.porDia : () => opcoes.porDia as number;
   const datas = [...opcoes.datas].sort();
   const ja = opcoes.jaEscalados ?? new Map<string, string[]>();
   const vezes = new Map(membros.map((m) => [m, 0]));
@@ -24,7 +26,7 @@ export function sortearEscala(opcoes: {
   for (const data of datas) {
     const jaNoDia = (ja.get(data) ?? []).filter((m) => vezes.has(m));
     const novos: string[] = [];
-    const faltam = Math.max(0, Math.min(porDia, membros.length) - jaNoDia.length);
+    const faltam = Math.max(0, Math.min(quantos(data), membros.length) - jaNoDia.length);
     for (let i = 0; i < faltam; i++) {
       const livres = membros.filter((m) => !jaNoDia.includes(m) && !novos.includes(m));
       if (!livres.length) break;

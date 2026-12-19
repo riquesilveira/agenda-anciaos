@@ -93,7 +93,7 @@ Anciãos e pastor sempre veem, para preencher.
 
 ### Escala automática
 Na escala de um departamento, quem monta (líder ou ancião) tem "Escala
-automática": escolhe os dias da semana e quantas pessoas por dia; o sistema
+automática": escolhe os dias da semana e quantas pessoas em cada um (ex: sábado 6, domingo 3, quarta 2; a última escolha fica lembrada no aparelho); o sistema
 sorteia a equipe (`sortearEscala`, em `src/lib/sorteio.ts`) equilibrando quantas
 vezes cada um entra, sem repetir a pessoa no mesmo dia e evitando dias
 seguidos. Mostra a prévia ("Sortear de novo") e só grava ao "Salvar escala".

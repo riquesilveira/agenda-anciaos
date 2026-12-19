@@ -44,4 +44,14 @@ describe("escala automática", () => {
     const plano = sortearEscala({ datas: ["2027-01-02"], membros: ["a"], porDia: 3 });
     expect(plano.get("2027-01-02")).toEqual(["a"]);
   });
+
+  it("quantidade diferente por dia da semana", () => {
+    const datas = ["2027-01-02", "2027-01-03", "2027-01-06"]; // sáb, dom, qua
+    const porDow: Record<number, number> = { 6: 6, 0: 3, 3: 2 };
+    const membros = Array.from({ length: 10 }, (_, i) => `m${i}`);
+    const plano = sortearEscala({ datas, membros, porDia: (d) => porDow[new Date(`${d}T12:00:00Z`).getUTCDay()] });
+    expect(plano.get("2027-01-02")).toHaveLength(6);
+    expect(plano.get("2027-01-03")).toHaveLength(3);
+    expect(plano.get("2027-01-06")).toHaveLength(2);
+  });
 });
