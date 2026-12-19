@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ClipboardList, Church } from "lucide-react";
+import { Building2, CalendarDays, Church, ClipboardList } from "lucide-react";
 
 const LINKS = [
   { href: "/", rotulo: "Calendário", curto: "Calendário", icone: CalendarDays },
   { href: "/escalas", rotulo: "Escalas", curto: "Escalas", icone: ClipboardList },
-  { href: "/departamentos", rotulo: "Igreja", curto: "Igreja", icone: Church },
+  { href: "/culto", rotulo: "Culto", curto: "Culto", icone: Church },
+  { href: "/departamentos", rotulo: "Igreja", curto: "Igreja", icone: Building2 },
 ];
 
 /** "Igreja" (gestão: link de entrada, acessos, departamentos) só para anciãos/pastor. `escalas`: para onde a aba Escalas leva. */
@@ -49,7 +50,7 @@ export function NavInferior({ gestao, escalas }: { gestao?: boolean; escalas?: s
   const caminho = usePathname();
   return (
     <nav
-      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${gestao ? "grid-cols-3" : "grid-cols-2"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
+      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${gestao ? "grid-cols-4" : "grid-cols-3"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {links(gestao).map(({ href, curto, icone: Icone }) => {

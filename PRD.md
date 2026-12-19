@@ -73,8 +73,19 @@ departamento primeiro (marcado "seu") e a aba Escalas abrindo nele.
 Participante: as que escolheu acompanhar, em Minha conta → "Ministérios que
 acompanho" (`perfil_ministerios`), que muda a qualquer hora. A escala de outro departamento por link direto volta para /escalas.
 
+### Culto (programa de sábado)
+Aba "Culto" no menu: abre o próximo sábado (setas para os outros; a partir de
+02/01/2027). Linha do tempo vertical em duas partes, Escola Sabatina e Culto;
+tocar numa etapa mostra quem participa, tirado das escalas: cada etapa do
+modelo (`culto_modelos`) aponta para a escala de um departamento (com filtro
+opcional pela função) ou para a escala de pregação. Sem modelo salvo, usa o
+padrão (`modeloPadrao`: Louvor 8h50 → Música; Escola Sabatina; Anúncios →
+Comunicação; Adoração Infantil → Ministério da Criança; Provai e vede e
+Dízimos → Mordomia; hinos e mensagens musicais → Música; Pregação → escala de
+pregação). Anciãos/pastor editam em /culto/modelo.
+
 ### Menu
-Calendário e Escalas para todos; "Igreja" (rota /departamentos: link de entrada,
+Calendário, Escalas e Culto para todos; "Igreja" (rota /departamentos: link de entrada,
 acessos, departamentos) só para anciãos/pastor. A aba Novidades saiu (o sininho
 e as notificações cobrem isso; /novidades volta ao calendário).
 

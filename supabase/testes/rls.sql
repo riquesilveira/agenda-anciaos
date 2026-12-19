@@ -653,6 +653,22 @@ begin
   end;
 end $$;
 
+-- Programa do culto: ancião grava; membro só vê.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
+insert into culto_modelos (igreja_id, itens) values ('00000000-0000-0000-0000-00000000000a', '[{"titulo":"Louvor"}]');
+select set_config('request.jwt.claim.sub', '60000000-0000-0000-0000-000000000006', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from culto_modelos;
+  assert n = 1, 'membro deveria ver o programa do culto';
+  update culto_modelos set itens = '[]';
+  get diagnostics n = row_count;
+  assert n = 0, 'membro não pode mudar o programa do culto';
+end $$;
+
 -- Sem login não vê nada.
 reset role;
 set role anon;
