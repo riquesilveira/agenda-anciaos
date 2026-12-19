@@ -88,7 +88,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   });
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_30rem] lg:items-start lg:gap-6 lg:space-y-0">
+    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start lg:gap-6 lg:space-y-0">
       {/* Computador: programa à esquerda e calendário à direita. Celular: fileira de sábados no topo. */}
       <div className="hidden lg:order-2 lg:block">
         <Moldura lateral={null}>
