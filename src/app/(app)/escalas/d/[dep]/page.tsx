@@ -3,7 +3,7 @@ import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes } from "@/components/moldura";
 import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
-import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
+import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
 import { ultimoDiaDoMes } from "@/lib/resumo";
@@ -22,7 +22,7 @@ export default async function EscalaDepartamento({
   const { mes: mesParam, dia: diaParam } = await searchParams;
   const { supabase, perfil } = await exigirPerfil();
   const hoje = hojeISO();
-  const mes = /^\d{4}-\d{2}$/.test(mesParam ?? "") ? mesParam! : hoje.slice(0, 7);
+  const mes = mesPermitido(/^\d{4}-\d{2}$/.test(mesParam ?? "") ? mesParam! : hoje.slice(0, 7));
 
   const [departamentos, comEquipe, igreja] = await Promise.all([
     listarDepartamentos(supabase),

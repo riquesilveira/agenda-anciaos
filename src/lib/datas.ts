@@ -73,3 +73,8 @@ export function duracaoDias(p: { data: string; data_fim: string | null }): numbe
 export function maiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+/** Primeiro mês que os calendários mostram (o 7Líder começa em janeiro de 2027). */
+export const MES_INICIAL = "2027-01";
+/** Mês pedido, nunca antes do MES_INICIAL. */
+export const mesPermitido = (mes: string) => (mes < MES_INICIAL ? MES_INICIAL : mes);

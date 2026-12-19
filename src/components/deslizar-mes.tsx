@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MES_INICIAL } from "@/lib/datas";
 
 /**
  * Arrastar para o lado troca o mês (celular) e o mês novo entra deslizando.
@@ -35,6 +36,7 @@ export function DeslizarMes({
         if (!inicio) return;
         const dx = e.changedTouches[0].clientX - inicio.x;
         const dy = e.changedTouches[0].clientY - inicio.y;
+        if (dx > 0 && mes <= MES_INICIAL) return; // não volta antes do primeiro mês
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) router.push(dx < 0 ? proximo : anterior, { scroll: false });
       }}
       className={`touch-pan-y ${visto.direcao === "esq" ? "animate-entrar-direita" : visto.direcao === "dir" ? "animate-entrar-esquerda" : ""}`}

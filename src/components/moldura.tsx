@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { addMonths, format, parseISO } from "date-fns";
-import { maiuscula, nomeDoMes } from "@/lib/datas";
+import { maiuscula, nomeDoMes, MES_INICIAL } from "@/lib/datas";
 
 /**
  * Moldura das telas de mês (Calendário, Escalas): um cartão com a lateral à
@@ -52,6 +52,12 @@ export function CabecalhoMes({
           ).map(([passo, rotulo, icone]) => {
             const alvo = format(addMonths(inicio, passo), "yyyy-MM");
             const classe = "rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200";
+            if (alvo < MES_INICIAL)
+              return (
+                <span key={passo} className="rounded-lg p-1.5 text-slate-200" aria-hidden>
+                  {icone}
+                </span>
+              );
             return aoMudar ? (
               <button key={passo} type="button" onClick={() => aoMudar(alvo)} className={classe} aria-label={rotulo}>
                 {icone}

@@ -1,7 +1,7 @@
 import { addMonths, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { NovoEventoRapido } from "@/components/novo-evento-rapido";
 import { listarDepartamentos, listarProgramacoes, escalasVisiveis } from "@/lib/consultas";
-import { hojeISO } from "@/lib/datas";
+import { hojeISO, mesPermitido } from "@/lib/datas";
 import { departamentosParaCriar, ehLideranca } from "@/lib/permissoes";
 import { exigirPerfil } from "@/lib/sessao";
 import { ORIGENS, type Origem } from "@/lib/tipos";
@@ -15,7 +15,7 @@ export default async function PaginaCalendario({
   const params = await searchParams;
   const { supabase, perfil } = await exigirPerfil();
   const hoje = hojeISO();
-  const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7);
+  const mes = mesPermitido(/^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7));
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(params.dia ?? "") ? params.dia! : null;
   const origem = (Object.keys(ORIGENS) as Origem[]).includes(params.origem as Origem) ? (params.origem as Origem) : null;
 

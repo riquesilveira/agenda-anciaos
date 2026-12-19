@@ -9,7 +9,7 @@ import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
 import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, escalasVisiveis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
-import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
+import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
 import { cultosComEspeciais, nomeDoCulto, siglasAnciaos } from "@/lib/pregacao";
@@ -40,7 +40,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
     return <p className="cartao text-sm text-slate-600">Ainda não há escalas publicadas na sua igreja.</p>;
   }
   const hoje = hojeISO();
-  const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7);
+  const mes = mesPermitido(/^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7));
   const [escala, igreja, perfis, departamentos, comEquipe, rodizio] = await Promise.all([
     listarEscala(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     nomeDaIgreja(supabase),

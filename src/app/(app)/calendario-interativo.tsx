@@ -9,7 +9,7 @@ import { FiltroDepartamento } from "@/components/filtro-departamento";
 import { LinhaDoTempo } from "@/components/linha-do-tempo";
 import { ListaProgramacoes } from "@/components/lista-programacoes";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { dataLonga, fimDe, maiuscula } from "@/lib/datas";
+import { dataLonga, fimDe, maiuscula, MES_INICIAL } from "@/lib/datas";
 import { ORIGENS, type Departamento, type Origem, type Programacao } from "@/lib/tipos";
 import { programacoesDoPeriodo, removerProgramacao } from "./acoes";
 
@@ -101,6 +101,7 @@ export function CalendarioInterativo({
   }, [mes, dia, origem, dep]);
 
   function irParaMes(novo: string) {
+    if (novo < MES_INICIAL) return; // o calendário começa em janeiro/2027
     if (novo === mes) return;
     setDirecao(novo > mes ? "esq" : "dir");
     setMes(novo);
