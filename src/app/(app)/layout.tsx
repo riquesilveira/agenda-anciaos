@@ -21,10 +21,13 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const { count: naoLidas } = temCaixa
     ? await supabase.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null)
     : { count: 0 };
-  // Membro: a aba Escalas abre direto no primeiro ministério que ele marcou.
-  const { data: primeiro } = soLeitura
-    ? await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
-    : { data: null };
+  // A aba Escalas abre direto: líder no departamento dele; membro no primeiro ministério que acompanha.
+  const { data: primeiro } =
+    perfil.papel === "lider"
+      ? await supabase.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
+      : soLeitura
+        ? await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
+        : { data: null };
   const escalas = primeiro ? `/escalas/d/${primeiro.departamento_id}` : undefined;
 
   return (

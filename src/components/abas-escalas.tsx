@@ -22,14 +22,18 @@ export function AbasEscalas({
   editaveis: Set<string>;
   /** Anciãos/pastor: menu para começar a escala de qualquer departamento. */
   podeAbrirOutros: boolean;
-  /** Membro: só os ministérios que ele marcou ficam nas abas; os outros (com equipe) vão para o menu. */
+  /** Líder/participante: só os departamentos que lidera ou acompanha (Minha conta → Ministérios que acompanho). */
   meus?: Set<string>;
   /** Esconde a aba Pregação (ninguém do ancionato preencheu ainda e a pessoa não é do ancionato). */
   semPregacao?: boolean;
 }) {
-  const visiveis = meus
-    ? departamentos.filter((d) => meus.has(d.id) || d.id === ativa)
-    : departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa);
+  // O departamento que a pessoa lidera vem sempre primeiro (marcado "seu"); depois os outros.
+  const visiveis = (
+    meus
+      ? departamentos.filter((d) => meus.has(d.id) || d.id === ativa)
+      : departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa)
+  ).sort((a, b) => Number(editaveis.has(b.id)) - Number(editaveis.has(a.id)));
+  const dele = meus !== undefined; // líder/participante: destaca o próprio
   const outros = departamentos.filter((d) => !visiveis.includes(d) && (!meus || comEquipe.has(d.id)));
   const classe = (on: boolean) =>
     `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
@@ -41,25 +45,46 @@ export function AbasEscalas({
         className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
         aria-label="Escalas"
       >
+        {visiveis
+          .filter((d) => dele && editaveis.has(d.id))
+          .map((d) => (
+            <Link
+              key={d.id}
+              href={`/escalas/d/${d.id}`}
+              className={classe(ativa === d.id)}
+              aria-current={ativa === d.id ? "page" : undefined}
+            >
+              <IconeDepartamento nome={d.nome} sigla={d.sigla} />
+              {d.nome}
+              {dele && editaveis.has(d.id) && (
+                <span className="rounded-full bg-indigo-600 px-1.5 text-[10px] leading-4 font-semibold text-white">seu</span>
+              )}
+            </Link>
+          ))}
         {!semPregacao && (
           <Link href="/escalas" className={classe(ativa === "pregacao")} aria-current={ativa === "pregacao" ? "page" : undefined}>
             <Mic size={15} /> Pregação
           </Link>
         )}
-        {visiveis.map((d) => (
-          <Link
-            key={d.id}
-            href={`/escalas/d/${d.id}`}
-            className={classe(ativa === d.id)}
-            aria-current={ativa === d.id ? "page" : undefined}
-          >
-            <IconeDepartamento nome={d.nome} sigla={d.sigla} />
-            {d.nome}
-          </Link>
-        ))}
+        {visiveis
+          .filter((d) => !(dele && editaveis.has(d.id)))
+          .map((d) => (
+            <Link
+              key={d.id}
+              href={`/escalas/d/${d.id}`}
+              className={classe(ativa === d.id)}
+              aria-current={ativa === d.id ? "page" : undefined}
+            >
+              <IconeDepartamento nome={d.nome} sigla={d.sigla} />
+              {d.nome}
+              {dele && editaveis.has(d.id) && (
+                <span className="rounded-full bg-indigo-600 px-1.5 text-[10px] leading-4 font-semibold text-white">seu</span>
+              )}
+            </Link>
+          ))}
       </nav>
       {/* Fora da área que rola: senão a lista aberta fica cortada/escondida */}
-      {(podeAbrirOutros || meus) && outros.length > 0 && (
+      {podeAbrirOutros && outros.length > 0 && (
         <details className="relative shrink-0">
           <summary className="flex h-full cursor-pointer list-none items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm whitespace-nowrap text-indigo-700 shadow-sm hover:bg-indigo-50">
             <Plus size={15} /> <span className="hidden sm:inline">{meus ? "Outros ministérios" : "Outro departamento"}</span>

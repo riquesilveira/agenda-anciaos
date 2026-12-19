@@ -67,6 +67,12 @@ a pessoa escolhe o grupo dos líderes). Todos da igreja veem em **Novidades**
 (com contador no menu) e recebem e-mail automático quando `RESEND_API_KEY`
 estiver configurada.
 
+### Quem vê quais escalas
+Anciãos/pastor: todas. Líder: a do departamento que lidera + as que escolher
+acompanhar. Participante: as que escolheu acompanhar. A escolha fica em Minha
+conta → "Ministérios que acompanho" (`perfil_ministerios`), e muda a qualquer
+hora. A escala de outro departamento por link direto volta para /escalas.
+
 ### Menu
 Calendário e Escalas para todos; "Igreja" (rota /departamentos: link de entrada,
 acessos, departamentos) só para anciãos/pastor. A aba Novidades saiu (o sininho

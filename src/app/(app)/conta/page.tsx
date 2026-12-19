@@ -13,7 +13,9 @@ import { listarDepartamentos, meusMinisterios } from "@/lib/consultas";
 export default async function MinhaConta() {
   const { supabase, perfil } = await exigirPerfil();
   const membro = perfil.papel === "membro";
-  const [departamentos, meus] = membro
+  // Líder e participante escolhem quais escalas acompanham (anciãos/pastor já veem todas).
+  const acompanha = membro || perfil.papel === "lider";
+  const [departamentos, meus] = acompanha
     ? await Promise.all([listarDepartamentos(supabase), meusMinisterios(supabase, perfil.id)])
     : [[], new Set<string>()];
 
@@ -40,9 +42,12 @@ export default async function MinhaConta() {
         <p className="text-xs text-slate-500">Aparece no topo do site e para a equipe. A foto é reduzida no seu celular antes de enviar.</p>
       </section>
 
-      {membro && (
+      {acompanha && (
         <MeusMinisterios
-          departamentos={departamentos.map((d) => ({ id: d.id, nome: d.nome, sigla: d.sigla }))}
+          lider={!membro}
+          departamentos={departamentos
+            .filter((d) => !d.lideres?.some((l) => l.perfil_id === perfil.id))
+            .map((d) => ({ id: d.id, nome: d.nome, sigla: d.sigla }))}
           marcados={[...meus]}
         />
       )}

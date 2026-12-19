@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, meusMinisterios, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
+import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
@@ -31,6 +31,9 @@ export default async function EscalaDepartamento({
   ]);
   const departamento = departamentos.find((d) => d.id === dep);
   if (!departamento) notFound();
+  // Líder/participante só abre a escala dos departamentos que lidera ou acompanha.
+  const visiveis = await escalasVisiveis(supabase, perfil, departamentos);
+  if (visiveis && !visiveis.has(dep)) redirect("/escalas");
   const [membrosBase, diasBase, programacoesMes, { data: mensagem }, perfis] = await Promise.all([
     listarMembros(supabase, dep),
     listarDiasEscala(supabase, dep, `${mes}-01`, ultimoDiaDoMes(mes)),
@@ -58,7 +61,7 @@ export default async function EscalaDepartamento({
       editaveis={editaveis}
       podeAbrirOutros={ehLideranca(perfil)}
       semPregacao={!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))}
-      meus={perfil.papel === "membro" ? await meusMinisterios(supabase, perfil.id) : undefined}
+      meus={visiveis}
     />
   );
   const linhasEscala = dias.map((d) => ({
