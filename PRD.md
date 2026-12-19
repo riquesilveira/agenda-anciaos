@@ -74,10 +74,11 @@ Participante: as que escolheu acompanhar, em Minha conta → "Ministérios que
 acompanho" (`perfil_ministerios`), que muda a qualquer hora. A escala de outro departamento por link direto volta para /escalas.
 
 ### Culto (programa de sábado)
-Aba "Culto" no menu: calendário do mês (como as outras páginas) com os
-sábados clicáveis; abre no próximo sábado (a partir de 02/01/2027) e o programa
-aparece ao lado (computador) ou embaixo (celular); o ponto no sábado indica que
-já há alguém escalado. Linha do tempo vertical em duas partes, Escola Sabatina e Culto;
+Aba "Culto" no menu: abre sempre no próximo culto (o próprio sábado, se
+hoje for sábado; a partir de 02/01/2027). No celular, o mês e uma fileira de
+sábados (anteriores e seguintes, "Hoje"/"Próximo" marcado) no topo; no
+computador, o programa à esquerda e o calendário do mês à direita. O ponto
+indica que já há alguém escalado. Linha do tempo vertical em duas partes, Escola Sabatina e Culto;
 tocar numa etapa mostra quem participa, tirado das escalas: cada etapa do
 modelo (`culto_modelos`) aponta para a escala de um departamento (com filtro
 opcional pela função) ou para a escala de pregação. Sem modelo salvo, usa o

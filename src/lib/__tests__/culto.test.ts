@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modeloPadrao, montarPrograma, primeiroSabado } from "../culto";
+import { modeloPadrao, montarPrograma, proximoCulto } from "../culto";
 
 const deps = [
   { id: "mus", nome: "Música" },
@@ -36,9 +36,10 @@ describe("programa do culto", () => {
     expect(m[3]).toMatchObject({ semNinguem: true, origem: "Escola Sabatina" });
   });
 
-  it("primeiro sábado do mês", () => {
-    expect(primeiroSabado("2027-01")).toBe("2027-01-02");
-    expect(primeiroSabado("2027-02")).toBe("2027-02-06");
-    expect(primeiroSabado("2026-12")).toBe("2027-01-02"); // antes do início
+  it("próximo culto: o próprio sábado, ou o seguinte", () => {
+    expect(proximoCulto("2027-01-07")).toBe("2027-01-09"); // quinta
+    expect(proximoCulto("2027-01-09")).toBe("2027-01-09"); // sábado: hoje
+    expect(proximoCulto("2027-01-10")).toBe("2027-01-16"); // domingo
+    expect(proximoCulto("2026-12-20")).toBe("2027-01-02"); // antes do início
   });
 });

@@ -1,12 +1,21 @@
 import { notFound, redirect } from "next/navigation";
 import { listarDepartamentos } from "@/lib/consultas";
+import {
+  modeloPadrao,
+  montarPrograma,
+  PRIMEIRO_SABADO,
+  primeiroSabado,
+  proximoCulto,
+  type EtapaCulto,
+  type PessoaNaEtapa,
+} from "@/lib/culto";
+import { addMonths, format, parseISO } from "date-fns";
 import { DeslizarMes } from "@/components/deslizar-mes";
 import { CabecalhoMes, Moldura } from "@/components/moldura";
-import { modeloPadrao, montarPrograma, PRIMEIRO_SABADO, primeiroSabado, type EtapaCulto, type PessoaNaEtapa } from "@/lib/culto";
-import { addMonths, format, parseISO } from "date-fns";
-import { dataLonga, hojeISO, maiuscula } from "@/lib/datas";
+import { dataLonga, hojeISO, maiuscula, somarDias } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
+import { DatasCulto } from "./datas-culto";
 import { GradeCulto } from "./grade-culto";
 import { LinhaDoCulto } from "./linha-do-culto";
 
@@ -34,28 +43,30 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .maybeSingle<{ pregador_nome: string | null; tema: string | null }>(),
   ]);
 
-  // Sábados do mês com alguém já escalado (ponto no calendário).
+  // Pills: alguns sábados antes e depois do escolhido; o ponto indica alguém já escalado.
+  const hoje = hojeISO();
+  const proximoData = proximoCulto(hoje);
+  const sabados = Array.from({ length: 17 }, (_, k) => somarDias(data, 7 * (k - 6))).filter((d) => d >= PRIMEIRO_SABADO);
+  // Um intervalo cobre o mês (calendário do computador) e as pills (celular).
   const mes = data.slice(0, 7);
-  const [{ data: diasMes }, { data: pregMes }] = await Promise.all([
-    supabase
-      .from("escala_dias")
-      .select("data, pessoas:escala_dia_pessoas(id)")
-      .gte("data", `${mes}-01`)
-      .lte("data", ultimoDiaDoMes(mes)),
+  const de = [sabados[0], `${mes}-01`].sort()[0];
+  const ate = [sabados[sabados.length - 1], ultimoDiaDoMes(mes)].sort()[1];
+  const [{ data: diasJanela }, { data: pregJanela }] = await Promise.all([
+    supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
     supabase
       .from("escala_pregacao")
       .select("data")
       .eq("culto", "sabado_manha")
       .not("pregador_nome", "is", null)
-      .gte("data", `${mes}-01`)
-      .lte("data", ultimoDiaDoMes(mes)),
+      .gte("data", de)
+      .lte("data", ate),
   ]);
-  const comEscala = new Set<string>([
-    ...((diasMes ?? []) as unknown as { data: string; pessoas: { id: string }[] }[])
+  const comEscala = [
+    ...((diasJanela ?? []) as unknown as { data: string; pessoas: { id: string }[] }[])
       .filter((d) => d.pessoas.length)
       .map((d) => d.data),
-    ...(pregMes ?? []).map((p) => p.data as string),
-  ]);
+    ...(pregJanela ?? []).map((p) => p.data as string),
+  ];
   const vizinho = (passo: number) => format(addMonths(parseISO(`${mes}-01`), passo), "yyyy-MM");
 
   const escalas = new Map<string, PessoaNaEtapa[]>();
@@ -77,26 +88,37 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   });
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-[1fr_24rem] lg:items-start lg:gap-5 lg:space-y-0">
-      <Moldura lateral={null}>
-        <CabecalhoMes
-          mes={mes}
-          link={(m) => `/culto/${primeiroSabado(m)}`}
-          direita={<span className="text-sm text-slate-500">Culto</span>}
+    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_30rem] lg:items-start lg:gap-6 lg:space-y-0">
+      {/* Computador: programa à esquerda e calendário à direita. Celular: fileira de sábados no topo. */}
+      <div className="hidden lg:order-2 lg:block">
+        <Moldura lateral={null}>
+          <CabecalhoMes
+            mes={mes}
+            link={(m) => `/culto/${primeiroSabado(m)}`}
+            direita={<span className="text-sm text-slate-500">Culto</span>}
+          />
+          <DeslizarMes
+            mes={mes}
+            anterior={`/culto/${primeiroSabado(vizinho(-1))}`}
+            proximo={`/culto/${primeiroSabado(vizinho(1))}`}
+          >
+            <GradeCulto mes={mes} hoje={hoje} selecionado={data} comEscala={new Set(comEscala)} />
+          </DeslizarMes>
+        </Moldura>
+      </div>
+      <div className="lg:hidden">
+        <DatasCulto
+          sabados={sabados}
+          selecionado={data}
+          proximo={{ data: proximoData, hoje: proximoData === hoje }}
+          comEscala={comEscala}
         />
-        <DeslizarMes
-          mes={mes}
-          anterior={`/culto/${primeiroSabado(vizinho(-1))}`}
-          proximo={`/culto/${primeiroSabado(vizinho(1))}`}
-        >
-          <GradeCulto mes={mes} hoje={hojeISO()} selecionado={data} comEscala={comEscala} />
-        </DeslizarMes>
-      </Moldura>
+      </div>
 
-      <section className="space-y-3">
+      <section className="space-y-3 lg:order-1">
         <div>
           <p className="text-sm font-medium text-slate-500">{maiuscula(dataLonga(data))}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Culto de sábado</h1>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">Culto de sábado</h2>
           <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
         </div>
         <LinhaDoCulto etapas={etapas} />

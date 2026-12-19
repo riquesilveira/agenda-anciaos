@@ -51,8 +51,7 @@ export function LinhaDoCulto({ etapas }: { etapas: EtapaMontada[] }) {
                         {!ativa && e.pessoas.length > 0 && (
                           <span className="block truncate text-xs text-slate-500">{e.pessoas.map((p) => p.nome).join(", ")}</span>
                         )}
-                        {!ativa && e.semNinguem && <span className="block text-xs text-slate-400">Ainda sem escala</span>}
-                      </span>
+                                              </span>
                       {(e.pessoas.length > 0 || e.origem) && (
                         <ChevronDown size={16} className={`shrink-0 text-slate-400 transition ${ativa ? "rotate-180" : ""}`} />
                       )}
