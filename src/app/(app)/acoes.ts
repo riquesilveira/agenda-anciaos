@@ -13,7 +13,6 @@ import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
-import type { EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 
@@ -468,38 +467,6 @@ export async function salvarMeusMinisterios(form: FormData): Promise<{ erro?: st
     if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   }
   revalidatePath("/", "layout");
-  return {};
-}
-
-/** Salva o programa do culto (modelo da igreja). Só anciãos/pastor; RLS garante a igreja. */
-export async function salvarModeloCulto(etapas: EtapaCulto[]): Promise<{ erro?: string }> {
-  const { supabase, perfil } = await exigirPerfil();
-  if (!ehLideranca(perfil)) return { erro: "Só anciãos e o pastor podem mudar o programa do culto." };
-  const { data: deps } = await supabase.from("departamentos").select("id");
-  const validos = new Set((deps ?? []).map((d) => d.id as string));
-  const limpas: EtapaCulto[] = etapas
-    .slice(0, 40)
-    .map((e, i) => {
-      const fonte: EtapaCulto["fonte"] =
-        e.fonte?.tipo === "pregacao"
-          ? { tipo: "pregacao" }
-          : e.fonte?.tipo === "departamento" && validos.has(e.fonte.departamento_id)
-            ? { tipo: "departamento", departamento_id: e.fonte.departamento_id, funcao: e.fonte.funcao?.trim().slice(0, 40) || null }
-            : null;
-      return {
-        id: String(e.id || `e${i + 1}`).slice(0, 20),
-        parte: (e.parte === "escola" ? "escola" : "culto") as EtapaCulto["parte"],
-        titulo: String(e.titulo ?? "").trim().slice(0, 60),
-        horario: /^\d{2}:\d{2}$/.test(e.horario ?? "") ? e.horario : null,
-        fonte,
-      };
-    })
-    .filter((e) => e.titulo);
-  const { error } = await supabase
-    .from("culto_modelos")
-    .upsert({ igreja_id: perfil.igreja_id, itens: limpas, atualizado_em: new Date().toISOString() });
-  if (error) return { erro: "Não foi possível salvar o programa." };
-  revalidatePath("/culto", "layout");
   return {};
 }
 

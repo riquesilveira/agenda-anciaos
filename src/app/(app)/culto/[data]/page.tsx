@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listarDepartamentos } from "@/lib/consultas";
 import { modeloPadrao, montarPrograma, PRIMEIRO_SABADO, type EtapaCulto, type PessoaNaEtapa } from "@/lib/culto";
 import { dataLonga, maiuscula, somarDias } from "@/lib/datas";
-import { ehLideranca } from "@/lib/permissoes";
 import { exigirPerfil } from "@/lib/sessao";
 import { LinhaDoCulto } from "./linha-do-culto";
 
@@ -15,7 +14,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   const { data } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) notFound();
   if (new Date(`${data}T12:00:00Z`).getUTCDay() !== 6 || data < PRIMEIRO_SABADO) redirect("/culto");
-  const { supabase, perfil } = await exigirPerfil();
+  const { supabase } = await exigirPerfil();
 
   const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }] = await Promise.all([
     listarDepartamentos(supabase),
@@ -44,6 +43,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     escalas.set(d.departamento_id, [...(escalas.get(d.departamento_id) ?? []), ...pessoas]);
   }
   const anterior = somarDias(data, -7);
+  // Só aparece o que os líderes já colocaram nas escalas.
   const etapas = montarPrograma(modelo?.itens?.length ? modelo.itens : modeloPadrao(departamentos), {
     escalas,
     nomeDepartamento: new Map(departamentos.map((d) => [d.id, d.nome])),
@@ -80,16 +80,15 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Culto de sábado</h1>
           <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
         </div>
-        {ehLideranca(perfil) && (
-          <Link
-            href="/culto/modelo"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
-          >
-            <Pencil size={15} /> Editar programa
-          </Link>
-        )}
       </div>
-      <LinhaDoCulto etapas={etapas} />
+      {etapas.some((e) => e.pessoas.length) ? (
+        <LinhaDoCulto etapas={etapas.filter((e) => e.pessoas.length)} />
+      ) : (
+        <p className="cartao text-sm text-slate-600">
+          Ainda não há escalas para este sábado. Quando os líderes montarem as escalas (Música, Escola Sabatina, pregação…), as
+          etapas aparecem aqui.
+        </p>
+      )}
     </div>
   );
 }

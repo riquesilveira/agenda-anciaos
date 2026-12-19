@@ -82,7 +82,7 @@ opcional pela função) ou para a escala de pregação. Sem modelo salvo, usa o
 padrão (`modeloPadrao`: Louvor 8h50 → Música; Escola Sabatina; Anúncios →
 Comunicação; Adoração Infantil → Ministério da Criança; Provai e vede e
 Dízimos → Mordomia; hinos e mensagens musicais → Música; Pregação → escala de
-pregação). Anciãos/pastor editam em /culto/modelo.
+pregação). Só aparecem as etapas que já têm alguém escalado (o que os líderes montaram); por enquanto não há tela para editar o modelo.
 
 ### Menu
 Calendário, Escalas e Culto para todos; "Igreja" (rota /departamentos: link de entrada,
