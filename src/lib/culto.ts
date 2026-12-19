@@ -6,6 +6,14 @@
 /** Primeiro sábado em que o 7Líder mostra o culto (o calendário começa em janeiro/2027). */
 export const PRIMEIRO_SABADO = "2027-01-02";
 
+/** Primeiro sábado de um mês (yyyy-MM), nunca antes do PRIMEIRO_SABADO. */
+export function primeiroSabado(mes: string): string {
+  const dow = new Date(`${mes}-01T12:00:00Z`).getUTCDay();
+  const dia = 1 + ((6 - dow + 7) % 7);
+  const data = `${mes}-${String(dia).padStart(2, "0")}`;
+  return data < PRIMEIRO_SABADO ? PRIMEIRO_SABADO : data;
+}
+
 export type FonteEtapa =
   | { tipo: "departamento"; departamento_id: string; funcao?: string | null }
   | { tipo: "pregacao" };

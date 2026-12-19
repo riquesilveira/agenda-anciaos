@@ -1,10 +1,13 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listarDepartamentos } from "@/lib/consultas";
-import { modeloPadrao, montarPrograma, PRIMEIRO_SABADO, type EtapaCulto, type PessoaNaEtapa } from "@/lib/culto";
-import { dataLonga, maiuscula, somarDias } from "@/lib/datas";
+import { DeslizarMes } from "@/components/deslizar-mes";
+import { CabecalhoMes, Moldura } from "@/components/moldura";
+import { modeloPadrao, montarPrograma, PRIMEIRO_SABADO, primeiroSabado, type EtapaCulto, type PessoaNaEtapa } from "@/lib/culto";
+import { addMonths, format, parseISO } from "date-fns";
+import { dataLonga, hojeISO, maiuscula } from "@/lib/datas";
+import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
+import { GradeCulto } from "./grade-culto";
 import { LinhaDoCulto } from "./linha-do-culto";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,30 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .maybeSingle<{ pregador_nome: string | null; tema: string | null }>(),
   ]);
 
+  // Sábados do mês com alguém já escalado (ponto no calendário).
+  const mes = data.slice(0, 7);
+  const [{ data: diasMes }, { data: pregMes }] = await Promise.all([
+    supabase
+      .from("escala_dias")
+      .select("data, pessoas:escala_dia_pessoas(id)")
+      .gte("data", `${mes}-01`)
+      .lte("data", ultimoDiaDoMes(mes)),
+    supabase
+      .from("escala_pregacao")
+      .select("data")
+      .eq("culto", "sabado_manha")
+      .not("pregador_nome", "is", null)
+      .gte("data", `${mes}-01`)
+      .lte("data", ultimoDiaDoMes(mes)),
+  ]);
+  const comEscala = new Set<string>([
+    ...((diasMes ?? []) as unknown as { data: string; pessoas: { id: string }[] }[])
+      .filter((d) => d.pessoas.length)
+      .map((d) => d.data),
+    ...(pregMes ?? []).map((p) => p.data as string),
+  ]);
+  const vizinho = (passo: number) => format(addMonths(parseISO(`${mes}-01`), passo), "yyyy-MM");
+
   const escalas = new Map<string, PessoaNaEtapa[]>();
   type Dia = {
     departamento_id: string;
@@ -42,7 +69,6 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .flatMap((p) => (p.membro ? [{ nome: p.membro.nome, funcao: p.funcao, foto_url: p.membro.foto_url }] : []));
     escalas.set(d.departamento_id, [...(escalas.get(d.departamento_id) ?? []), ...pessoas]);
   }
-  const anterior = somarDias(data, -7);
   // Todas as etapas do programa; cada uma mostra quem os líderes já escalaram.
   const etapas = montarPrograma(modelo?.itens?.length ? modelo.itens : modeloPadrao(departamentos), {
     escalas,
@@ -51,37 +77,30 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-4 lg:grid lg:grid-cols-[1fr_24rem] lg:items-start lg:gap-5 lg:space-y-0">
+      <Moldura lateral={null}>
+        <CabecalhoMes
+          mes={mes}
+          link={(m) => `/culto/${primeiroSabado(m)}`}
+          direita={<span className="text-sm text-slate-500">Culto</span>}
+        />
+        <DeslizarMes
+          mes={mes}
+          anterior={`/culto/${primeiroSabado(vizinho(-1))}`}
+          proximo={`/culto/${primeiroSabado(vizinho(1))}`}
+        >
+          <GradeCulto mes={mes} hoje={hojeISO()} selecionado={data} comEscala={comEscala} />
+        </DeslizarMes>
+      </Moldura>
+
+      <section className="space-y-3">
         <div>
-          <div className="flex items-center gap-1">
-            {anterior >= PRIMEIRO_SABADO ? (
-              <Link
-                href={`/culto/${anterior}`}
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-                aria-label="Sábado anterior"
-              >
-                <ChevronLeft size={20} />
-              </Link>
-            ) : (
-              <span className="p-1 text-slate-200" aria-hidden>
-                <ChevronLeft size={20} />
-              </span>
-            )}
-            <p className="text-sm font-medium text-slate-600">{maiuscula(dataLonga(data))}</p>
-            <Link
-              href={`/culto/${somarDias(data, 7)}`}
-              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-              aria-label="Próximo sábado"
-            >
-              <ChevronRight size={20} />
-            </Link>
-          </div>
+          <p className="text-sm font-medium text-slate-500">{maiuscula(dataLonga(data))}</p>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Culto de sábado</h1>
           <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
         </div>
-      </div>
-      <LinhaDoCulto etapas={etapas} />
+        <LinhaDoCulto etapas={etapas} />
+      </section>
     </div>
   );
 }

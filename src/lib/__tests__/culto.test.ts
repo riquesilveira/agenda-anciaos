@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modeloPadrao, montarPrograma } from "../culto";
+import { modeloPadrao, montarPrograma, primeiroSabado } from "../culto";
 
 const deps = [
   { id: "mus", nome: "Música" },
@@ -34,5 +34,11 @@ describe("programa do culto", () => {
     expect(m[1].pessoas.map((p) => p.nome)).toEqual(["Bia"]);
     expect(m[2].pessoas).toEqual([{ nome: "Pr. João", funcao: "Esperança" }]);
     expect(m[3]).toMatchObject({ semNinguem: true, origem: "Escola Sabatina" });
+  });
+
+  it("primeiro sábado do mês", () => {
+    expect(primeiroSabado("2027-01")).toBe("2027-01-02");
+    expect(primeiroSabado("2027-02")).toBe("2027-02-06");
+    expect(primeiroSabado("2026-12")).toBe("2027-01-02"); // antes do início
   });
 });
