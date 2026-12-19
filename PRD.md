@@ -84,6 +84,13 @@ aparece depois que algum ancião cadastrou pregador (`temEscalaPregacao`);
 antes disso, "Escalas" leva direto à escala de um ministério da pessoa.
 Anciãos e pastor sempre veem, para preencher.
 
+### Horários dos lembretes da escala (Brasília)
+- Quarta e domingo, 7h: "Hoje você está na escala" para quem está escalado
+  no dia (app e e-mail; quem respondeu "Não posso" não recebe).
+- Sexta, 18h: lembrete da escala de sábado para os associados (app e e-mail).
+- Todo dia, 18h: os líderes recebem quem ainda falta avisar amanhã.
+- Ao ser escalado: "Você está na escala" alguns minutos depois.
+
 ### Escala automática
 Na escala de um departamento, quem monta (líder ou ancião) tem "Escala
 automática": escolhe os dias da semana e quantas pessoas por dia; o sistema

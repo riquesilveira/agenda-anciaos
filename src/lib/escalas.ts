@@ -237,3 +237,19 @@ export function avisoEscalado(opcoes: {
     tag: `escalado-${departamento.id}-${dia.data}`,
   };
 }
+
+/** Lembrete da manhã do próprio dia (quarta e domingo, 7h): "Hoje você está na escala". */
+export function avisoDoDia(opcoes: {
+  dia: Pick<EscalaDia, "data" | "horario" | "titulo">;
+  departamento: { id: string; nome: string };
+  funcao: string | null;
+}) {
+  const { dia, departamento, funcao } = opcoes;
+  const detalhes = [dia.titulo, dia.horario ? `às ${horaCurta(dia.horario)}` : null, funcao].filter(Boolean).join(" · ");
+  return {
+    titulo: `Hoje você está na escala de ${departamento.nome}`,
+    corpo: detalhes ? `${detalhes}. Bom trabalho!` : "Bom trabalho!",
+    url: `/escalas/d/${departamento.id}?mes=${dia.data.slice(0, 7)}`,
+    tag: `hoje-${departamento.id}-${dia.data}`,
+  };
+}

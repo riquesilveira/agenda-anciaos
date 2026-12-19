@@ -9,7 +9,7 @@ import {
   mensagemLinkLembretes,
   quandoE,
   responsaveisDoDepartamento,
-  textoEscalaWhatsapp, avisoEscalado, contasDosAssociados } from "../escalas";
+  textoEscalaWhatsapp, avisoDoDia, avisoEscalado, contasDosAssociados } from "../escalas";
 
 it("quandoE", () => {
   expect(quandoE("2026-12-05", "2026-12-05")).toBe("hoje");
@@ -179,5 +179,17 @@ describe("avisoEscalado", () => {
     expect(n.titulo).toBe("Você está na escala de Música");
     expect(n.corpo).toContain("Teclado");
     expect(n.url).toBe("/escalas/d/d1?mes=2026-12");
+  });
+});
+
+describe("avisoDoDia", () => {
+  it("diz que é hoje, com horário e função", () => {
+    const n = avisoDoDia({
+      dia: { data: "2027-01-06", horario: "19:30:00", titulo: "Culto de oração" },
+      departamento: { id: "d1", nome: "Música" },
+      funcao: "Violão",
+    });
+    expect(n.titulo).toBe("Hoje você está na escala de Música");
+    expect(n.corpo).toBe("Culto de oração · às 19h30 · Violão. Bom trabalho!");
   });
 });

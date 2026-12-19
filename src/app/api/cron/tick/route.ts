@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FUSO, hojeISO, somarDias } from "@/lib/datas";
-import { avisoEscalado, contasDosAssociados, lembreteAssociado, lembretesDeVespera, type PendentesDoDepartamento } from "@/lib/escalas";
+import { avisoDoDia, avisoEscalado, contasDosAssociados, lembreteAssociado, lembretesDeVespera, type PendentesDoDepartamento } from "@/lib/escalas";
 import { enviarPush, enviarPushMembro } from "@/lib/push";
 import { porDoSol } from "@/lib/por-do-sol";
 import { mensagemSemanaAnciao } from "@/lib/semana";
@@ -16,12 +16,13 @@ const TAREFA = "lembrete_vespera_escala";
 const HORA = 18; // a partir das 18h (Brasília)
 
 /**
- * Chamado pelo keep-alive a cada ~10 min (.github/workflows/keep-alive.yml).
- * A partir das 18h, uma vez por dia:
- *  1. manda o lembrete automático aos associados escalados amanhã que ativaram
- *     os lembretes no link pessoal (e marca como avisados);
- *  2. avisa os líderes (notificação no celular) de quem ainda falta avisar. Chamadas repetidas não
- * reenviam: o controle fica em execucoes_agendadas.
+ * Chamado a cada ~10 min (pg_cron no Supabase). Horários (Brasília):
+ *  - quarta e domingo, a partir das 7h: "Hoje você está na escala" para quem
+ *    está escalado no dia (app e e-mail);
+ *  - sexta, a partir das 18h: lembrete da escala de sábado para os associados
+ *    (app e e-mail; marca como avisados);
+ *  - todo dia, a partir das 18h: os líderes recebem quem ainda falta avisar amanhã.
+ * Chamadas repetidas não reenviam: o controle fica em execucoes_agendadas.
  */
 export async function GET() {
   const agora = new Date();
@@ -38,7 +39,11 @@ export async function GET() {
   // Quem tem conta (membro) e acabou de ser escalado recebe "você está na escala".
   const escalados = await avisarEscalados(db, hoje);
 
-  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados });
+  // Quarta e domingo, 7h: lembrete do próprio dia para quem está escalado.
+  const diaDaSemana = new Date(`${hoje}T12:00:00Z`).getUTCDay();
+  const doDia = (diaDaSemana === 3 || diaDaSemana === 0) && hora >= 7 ? await lembreteDoDia(db, hoje) : null;
+
+  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados, doDia });
 
   const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA, dia: hoje });
   if (jaFoi) return NextResponse.json({ ok: true, jaExecutado: hoje });
@@ -93,9 +98,11 @@ export async function GET() {
       ),
     ),
   );
+  // Lembrete para os associados só na sexta (escala de sábado); quarta e domingo têm o lembrete do próprio dia.
+  const vesperaDeSabado = diaDaSemana === 5;
   let associados = 0;
   for (const d of linhas) {
-    if (!d.departamento) continue;
+    if (!d.departamento || !vesperaDeSabado) continue;
     for (const p of d.pessoas) {
       if (!p.membro || p.lembrete_enviado_em || p.resposta) continue;
       const contasDoMembro = contas.porAssociado.get(p.membro.id) ?? [];
@@ -201,6 +208,78 @@ async function felizSemana(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
   }
   await db.from("execucoes_agendadas").update({ resultado: { inicio, enviados } }).eq("tarefa", TAREFA_SEMANA).eq("dia", hoje);
   return { inicio, enviados };
+}
+
+/**
+ * Quarta e domingo, a partir das 7h, uma vez: quem está escalado hoje recebe
+ * "Hoje você está na escala" (aparelhos do link pessoal, conta ligada e e-mail).
+ * Quem respondeu "Não posso" não recebe.
+ */
+async function lembreteDoDia(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
+  const TAREFA_DIA = "lembrete_do_dia";
+  const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA_DIA, dia: hoje });
+  if (jaFoi) return { jaExecutado: true };
+
+  const { data, error } = await db
+    .from("escala_dias")
+    .select(
+      "data, horario, titulo, departamento:departamentos(id, nome, lideres:departamento_lideres(perfil:perfis(email))), pessoas:escala_dia_pessoas(id, funcao, resposta, membro:departamento_membros(id, token, whatsapp, email, lembretes_ativos_em, departamento:departamentos(igreja_id)))",
+    )
+    .eq("data", hoje);
+  if (error) {
+    console.error("Lembrete do dia: falha ao ler a escala", error);
+    await db.from("execucoes_agendadas").delete().eq("tarefa", TAREFA_DIA).eq("dia", hoje);
+    return { erro: true };
+  }
+  type Dia = {
+    data: string;
+    horario: string | null;
+    titulo: string | null;
+    departamento: { id: string; nome: string; lideres: { perfil: { email: string } | null }[] } | null;
+    pessoas: {
+      id: string;
+      funcao: string | null;
+      resposta: string | null;
+      membro: {
+        id: string;
+        token: string;
+        whatsapp: string | null;
+        email: string | null;
+        lembretes_ativos_em: string | null;
+        departamento: { igreja_id: string } | null;
+      } | null;
+    }[];
+  };
+  const dias = (data ?? []) as unknown as Dia[];
+  const contas = await contasDe(
+    db,
+    dias.flatMap((d) =>
+      d.pessoas.flatMap((p) => (p.membro?.departamento ? [{ id: p.membro.id, whatsapp: p.membro.whatsapp, igreja_id: p.membro.departamento.igreja_id }] : [])),
+    ),
+  );
+  let avisados = 0;
+  for (const d of dias) {
+    if (!d.departamento) continue;
+    for (const p of d.pessoas) {
+      if (!p.membro || p.resposta === "recusado") continue;
+      const aviso = avisoDoDia({ dia: d, departamento: d.departamento, funcao: p.funcao });
+      const ids = contas.porAssociado.get(p.membro.id) ?? [];
+      const enviados =
+        (p.membro.lembretes_ativos_em ? await enviarPushMembro(p.membro.id, { ...aviso, url: `/m/${p.membro.token}` }) : 0) +
+        (ids.length ? await enviarPush(ids, aviso) : 0) +
+        (await mandarEmails(emailsDe(p.membro.email, ids, contas.email), {
+          titulo: aviso.titulo,
+          corpo: aviso.corpo,
+          botao: "Ver a escala",
+          link: `${URL_SITE}/m/${p.membro.token}`,
+          departamento: d.departamento.nome,
+          responderPara: d.departamento.lideres.flatMap((l) => (l.perfil?.email ? [l.perfil.email] : [])),
+        }));
+      if (enviados) avisados++;
+    }
+  }
+  await db.from("execucoes_agendadas").update({ resultado: { avisados } }).eq("tarefa", TAREFA_DIA).eq("dia", hoje);
+  return { avisados };
 }
 
 /** Contas (perfis) dos associados, ligadas pelo WhatsApp dentro da mesma igreja, e o e-mail de cada conta. */
