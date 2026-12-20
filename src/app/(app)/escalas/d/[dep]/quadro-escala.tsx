@@ -537,7 +537,17 @@ export function QuadroEscala({
             >
               {folha && (
                 <>
-                  <div className="mx-auto h-1.5 w-10 rounded-full bg-slate-200" />
+                  <div className="relative flex h-6 items-start justify-center">
+                    <div className="mt-0.5 h-1.5 w-10 rounded-full bg-slate-200" />
+                    <button
+                      type="button"
+                      aria-label="Fechar"
+                      onClick={() => setAberto(null)}
+                      className="absolute -top-1 -right-2 rounded-full p-2 text-slate-400 active:bg-slate-100"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
                   <div className="sticky -top-2 z-10 -mx-4 flex items-center gap-1 border-b border-slate-100 bg-white px-2 py-2">
                     <button
                       type="button"
@@ -557,9 +567,6 @@ export function QuadroEscala({
                       className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
                     >
                       <ChevronRight size={22} />
-                    </button>
-                    <button type="button" aria-label="Fechar" onClick={() => setAberto(null)} className="rounded-lg p-2 text-slate-400 active:bg-slate-100">
-                      <X size={20} />
                     </button>
                   </div>
                 </>
