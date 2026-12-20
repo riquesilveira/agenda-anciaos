@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   AlignLeft,
   ArrowRight,
+  CalendarDays,
   Clock,
   Landmark,
   Users,
@@ -23,7 +24,6 @@ import {
 } from "@/app/(app)/acoes";
 import { dataLonga, horaCurta, maiuscula, periodoCurto } from "@/lib/datas";
 import { ORIGENS, type Departamento, type Origem } from "@/lib/tipos";
-import { CampoData } from "@/components/campo-data";
 
 /** Sem um dia na tela (botão da lateral): no meio da tela; no celular, tela cheia. */
 function centralizado(): Posicao {
@@ -145,7 +145,18 @@ export function NovoEventoRapido({
           placeholder="Nome da programação"
           className="w-full rounded-xl border border-indigo-500 px-3.5 py-2.5 text-sm shadow-xs ring-4 ring-indigo-500/15 outline-none placeholder:text-slate-400"
         />
-        <CampoData key={aberto.data} name="data" required defaultValue={aberto.data} className={campo} />
+        <label className={campo}>
+          <CalendarDays size={17} className="shrink-0 text-slate-500" />
+          <span className="sr-only">Data</span>
+          <input
+            name="data"
+            type="date"
+            required
+            defaultValue={aberto.data}
+            className="min-w-0 flex-1 bg-transparent outline-none"
+            title={maiuscula(dataLonga(aberto.data))}
+          />
+        </label>
         <div className="flex items-center gap-2">
           <label className={`${campo} min-w-0 px-2.5`}>
             <Clock size={16} className="shrink-0 text-slate-500" />

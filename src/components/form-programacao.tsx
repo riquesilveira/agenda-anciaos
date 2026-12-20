@@ -5,7 +5,6 @@ import { AlertTriangle } from "lucide-react";
 import { salvarProgramacao, type EstadoFormProgramacao } from "@/app/(app)/acoes";
 import { horaCurta, periodoCurto } from "@/lib/datas";
 import { ORIGENS, type Departamento, type Origem, type Programacao } from "@/lib/tipos";
-import { CampoData } from "@/components/campo-data";
 
 export function FormProgramacao({
   programacao,
@@ -48,11 +47,11 @@ export function FormProgramacao({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="rotulo" htmlFor="data">Data *</label>
-          <CampoData id="data" name="data" required defaultValue={p?.data ?? dataInicial ?? ""} />
+          <input className="campo" id="data" name="data" type="date" required defaultValue={p?.data ?? dataInicial} />
         </div>
         <div>
           <label className="rotulo" htmlFor="data_fim">Até (se durar vários dias)</label>
-          <CampoData id="data_fim" name="data_fim" defaultValue={p?.data_fim ?? ""} placeholder="(opcional)" />
+          <input className="campo" id="data_fim" name="data_fim" type="date" defaultValue={p?.data_fim ?? ""} />
         </div>
       </div>
 
