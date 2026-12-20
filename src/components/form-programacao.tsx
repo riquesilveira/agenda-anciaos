@@ -112,7 +112,7 @@ export function FormProgramacao({
         <p className="text-sm text-slate-600">Quem escolhe o pregador desta programação?</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            [false, "Não tem pregação ou é com o ancionato"],
+            [false, "Não tem pregação / ancionato"],
             [true, "Eu / o departamento escolhe"],
           ].map(([valor, rotulo]) => (
             <label
