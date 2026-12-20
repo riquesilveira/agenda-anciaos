@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modeloPadrao, montarPrograma, proximoCulto } from "../culto";
+import { cultosDoMes, modeloDoDia, modeloPadrao, montarPrograma, proximoCulto } from "../culto";
 
 const deps = [
   { id: "mus", nome: "Música" },
@@ -36,10 +36,17 @@ describe("programa do culto", () => {
     expect(m[3]).toMatchObject({ semNinguem: true, origem: "Escola Sabatina" });
   });
 
-  it("próximo culto: o próprio sábado, ou o seguinte", () => {
-    expect(proximoCulto("2027-01-07")).toBe("2027-01-09"); // quinta
+  it("próximo culto: quarta, sábado ou domingo", () => {
+    expect(proximoCulto("2027-01-07")).toBe("2027-01-09"); // quinta -> sábado
     expect(proximoCulto("2027-01-09")).toBe("2027-01-09"); // sábado: hoje
-    expect(proximoCulto("2027-01-10")).toBe("2027-01-16"); // domingo
+    expect(proximoCulto("2027-01-11")).toBe("2027-01-13"); // segunda -> quarta
+    expect(proximoCulto("2027-01-10")).toBe("2027-01-10"); // domingo: hoje
     expect(proximoCulto("2026-12-20")).toBe("2027-01-02"); // antes do início
+  });
+
+  it("dias de culto do mês e modelo de quarta/domingo", () => {
+    expect(cultosDoMes("2027-01").slice(0, 4)).toEqual(["2027-01-02", "2027-01-03", "2027-01-06", "2027-01-09"]);
+    const m = modeloDoDia([{ id: "x", nome: "Recepção" }, { id: "mus", nome: "Música" }]);
+    expect(m.map((e) => e.titulo)).toEqual(["Louvor", "Recepção", "Pregação"]);
   });
 });

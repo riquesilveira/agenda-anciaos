@@ -6,13 +6,17 @@ import {
   PRIMEIRO_SABADO,
   primeiroSabado,
   proximoCulto,
+  cultoDaData,
+  cultosDoMes,
+  ehDiaDeCulto,
+  modeloDoDia,
   type EtapaCulto,
   type PessoaNaEtapa,
 } from "@/lib/culto";
 import { addMonths, format, parseISO } from "date-fns";
 import { DeslizarMes } from "@/components/deslizar-mes";
 import { CabecalhoMes, Moldura } from "@/components/moldura";
-import { dataLonga, hojeISO, maiuscula, somarDias } from "@/lib/datas";
+import { dataLonga, hojeISO, maiuscula } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
@@ -25,7 +29,8 @@ export const dynamic = "force-dynamic";
 export default async function ProgramaDoCulto({ params }: { params: Promise<{ data: string }> }) {
   const { data } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) notFound();
-  if (new Date(`${data}T12:00:00Z`).getUTCDay() !== 6 || data < PRIMEIRO_SABADO) redirect("/culto");
+  if (!ehDiaDeCulto(data)) redirect("/culto");
+  const culto = cultoDaData(data);
   const { supabase } = await exigirPerfil();
 
   const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }] = await Promise.all([
@@ -39,30 +44,21 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .from("escala_pregacao")
       .select("pregador_nome, tema")
       .eq("data", data)
-      .eq("culto", "sabado_manha")
+      .eq("culto", culto.culto)
       .maybeSingle<{ pregador_nome: string | null; tema: string | null }>(),
   ]);
 
-  // Pills: alguns sábados antes e depois do escolhido; o ponto indica alguém já escalado.
   const hoje = hojeISO();
   const proximoData = proximoCulto(hoje);
   const mes = data.slice(0, 7);
-  // Sábados do mês do culto escolhido (pills do celular).
-  const sabados = Array.from({ length: 5 }, (_, k) => somarDias(primeiroSabado(mes), 7 * k)).filter(
-    (d) => d.startsWith(mes) && d >= PRIMEIRO_SABADO,
-  );
-  // Um intervalo cobre o mês (calendário do computador) e as pills (celular).
+  // Dias de culto do mês (pills do celular).
+  const sabados = cultosDoMes(mes);
+  // O mês inteiro: calendário do computador e pills do celular (o ponto indica alguém já escalado).
   const de = `${mes}-01`;
   const ate = ultimoDiaDoMes(mes);
   const [{ data: diasJanela }, { data: pregJanela }] = await Promise.all([
     supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
-    supabase
-      .from("escala_pregacao")
-      .select("data")
-      .eq("culto", "sabado_manha")
-      .not("pregador_nome", "is", null)
-      .gte("data", de)
-      .lte("data", ate),
+    supabase.from("escala_pregacao").select("data").not("pregador_nome", "is", null).gte("data", de).lte("data", ate),
   ]);
   const comEscala = [
     ...((diasJanela ?? []) as unknown as { data: string; pessoas: { id: string }[] }[])
@@ -84,7 +80,14 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     escalas.set(d.departamento_id, [...(escalas.get(d.departamento_id) ?? []), ...pessoas]);
   }
   // Todas as etapas do programa; cada uma mostra quem os líderes já escalaram.
-  const etapas = montarPrograma(modelo?.itens?.length ? modelo.itens : modeloPadrao(departamentos), {
+  // Sábado: o programa completo; quarta e domingo: as escalas do dia e a pregação.
+  const modeloDoCulto =
+    culto.culto === "sabado_manha"
+      ? modelo?.itens?.length
+        ? modelo.itens
+        : modeloPadrao(departamentos)
+      : modeloDoDia(departamentos.filter((d) => escalas.get(d.id)?.length));
+  const etapas = montarPrograma(modeloDoCulto, {
     escalas,
     nomeDepartamento: new Map(departamentos.map((d) => [d.id, d.nome])),
     pregador: pregacao?.pregador_nome ? { nome: pregacao.pregador_nome, tema: pregacao.tema } : null,
@@ -124,7 +127,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       <section className="space-y-3 lg:order-1">
         <div>
           <p className="text-sm font-medium text-slate-500">{maiuscula(dataLonga(data))}</p>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">Culto de sábado</h2>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">{culto.titulo}</h2>
           <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
         </div>
         <LinhaDoCulto etapas={etapas} />

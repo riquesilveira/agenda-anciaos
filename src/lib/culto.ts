@@ -3,23 +3,59 @@
  * etapas; para um sábado, cada etapa ganha quem participa, tirado das escalas
  * que os líderes montaram (ou da escala de pregação). Funções puras.
  */
-/** Primeiro sábado em que o 7Líder mostra o culto (o calendário começa em janeiro/2027). */
+/** Primeiro dia em que o 7Líder mostra o culto (o calendário começa em janeiro/2027). */
 export const PRIMEIRO_SABADO = "2027-01-02";
 
-/** Próximo culto (sábado) a partir de hoje: o próprio dia, se for sábado; nunca antes do PRIMEIRO_SABADO. */
-export function proximoCulto(hoje: string): string {
-  const dow = new Date(`${hoje}T12:00:00Z`).getUTCDay();
-  const d = new Date(`${hoje}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + ((6 - dow + 7) % 7));
-  const sabado = d.toISOString().slice(0, 10);
-  return sabado < PRIMEIRO_SABADO ? PRIMEIRO_SABADO : sabado;
+/** Dias de culto (0 = domingo … 6 = sábado) e o culto correspondente na escala de pregação. */
+export const DIAS_DE_CULTO: Record<number, { culto: "sabado_manha" | "quarta" | "domingo_noite"; titulo: string; curto: string }> = {
+  6: { culto: "sabado_manha", titulo: "Culto de sábado", curto: "Sáb" },
+  0: { culto: "domingo_noite", titulo: "Culto de domingo", curto: "Dom" },
+  3: { culto: "quarta", titulo: "Culto de quarta", curto: "Qua" },
+};
+
+const diaDaSemana = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
+
+/** É dia de culto (quarta, sábado ou domingo) a partir de janeiro/2027? */
+export const ehDiaDeCulto = (d: string) => d >= PRIMEIRO_SABADO && diaDaSemana(d) in DIAS_DE_CULTO;
+
+/** Dados do culto de uma data (título e culto na escala de pregação). */
+export const cultoDaData = (d: string) => DIAS_DE_CULTO[diaDaSemana(d)];
+
+function somar(d: string, dias: number) {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + dias);
+  return x.toISOString().slice(0, 10);
 }
 
-/** Primeiro sábado de um mês (yyyy-MM), nunca antes do PRIMEIRO_SABADO. */
-export function primeiroSabado(mes: string): string {
-  const dow = new Date(`${mes}-01T12:00:00Z`).getUTCDay();
-  const data = `${mes}-${String(1 + ((6 - dow + 7) % 7)).padStart(2, "0")}`;
-  return data < PRIMEIRO_SABADO ? PRIMEIRO_SABADO : data;
+/** Próximo culto a partir de hoje (o próprio dia, se houver culto hoje). */
+export function proximoCulto(hoje: string): string {
+  const inicio = hoje < PRIMEIRO_SABADO ? PRIMEIRO_SABADO : hoje;
+  for (let k = 0; k < 7; k++) if (ehDiaDeCulto(somar(inicio, k))) return somar(inicio, k);
+  return inicio;
+}
+
+/** Dias de culto de um mês (yyyy-MM). */
+export function cultosDoMes(mes: string): string[] {
+  const [a, m] = mes.split("-").map(Number);
+  const total = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return Array.from({ length: total }, (_, k) => `${mes}-${String(k + 1).padStart(2, "0")}`).filter(ehDiaDeCulto);
+}
+
+/** Primeiro culto de um mês (para trocar de mês). */
+export const primeiroSabado = (mes: string) => cultosDoMes(mes)[0] ?? PRIMEIRO_SABADO;
+
+/**
+ * Quarta e domingo: sem modelo fixo; as etapas são as escalas do dia (Música
+ * primeiro, como "Louvor") e a pregação daquele culto.
+ */
+export function modeloDoDia(departamentosComEscala: { id: string; nome: string }[]): EtapaCulto[] {
+  const musica = departamentosComEscala.filter((d) => normalizar(d.nome) === "musica");
+  const outros = departamentosComEscala.filter((d) => normalizar(d.nome) !== "musica");
+  return [
+    ...musica.map((d) => ({ id: `d-${d.id}`, parte: "culto" as const, titulo: "Louvor", fonte: { tipo: "departamento" as const, departamento_id: d.id } })),
+    ...outros.map((d) => ({ id: `d-${d.id}`, parte: "culto" as const, titulo: d.nome, fonte: { tipo: "departamento" as const, departamento_id: d.id } })),
+    { id: "pregacao", parte: "culto", titulo: "Pregação", fonte: { tipo: "pregacao" } },
+  ];
 }
 
 export type FonteEtapa =

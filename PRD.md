@@ -73,10 +73,10 @@ departamento primeiro (marcado "seu") e a aba Escalas abrindo nele.
 Participante: as que escolheu acompanhar, em Minha conta → "Ministérios que
 acompanho" (`perfil_ministerios`), que muda a qualquer hora. A escala de outro departamento por link direto volta para /escalas.
 
-### Culto (programa de sábado)
-Aba "Culto" no menu: abre sempre no próximo culto (o próprio sábado, se
-hoje for sábado; a partir de 02/01/2027). No celular, o mês e uma fileira de
-sábados (anteriores e seguintes, "Hoje"/"Próximo" marcado) no topo; no
+### Culto (quarta, sábado e domingo)
+Aba "Culto" no menu: dias de culto são quarta, sábado e domingo. Abre sempre
+no próximo culto (o próprio dia, se houver culto hoje; a partir de 02/01/2027). No celular, o mês e uma fileira com os
+dias de culto do mês e setas para trocar de mês ("Hoje"/"Próximo" marcado); no
 computador, o programa à esquerda e o calendário do mês à direita. O ponto
 indica que já há alguém escalado. Linha do tempo vertical em duas partes, Escola Sabatina e Culto;
 tocar numa etapa mostra quem participa, tirado das escalas: cada etapa do
@@ -85,7 +85,8 @@ opcional pela função) ou para a escala de pregação. Sem modelo salvo, usa o
 padrão (`modeloPadrao`: Louvor 8h50 → Música; Escola Sabatina; Anúncios →
 Comunicação; Adoração Infantil → Ministério da Criança; Provai e vede e
 Dízimos → Mordomia; hinos e mensagens musicais → Música; Pregação → escala de
-pregação). Todas as etapas aparecem sempre; as sem ninguém escalado ficam "Ainda sem escala". Por enquanto não há tela para editar o modelo.
+pregação). Quarta e domingo não têm modelo fixo: mostram as escalas daquele dia
+(Música primeiro, como "Louvor") e a pregação daquele culto. Todas as etapas aparecem sempre; as sem ninguém escalado ficam "Ainda sem escala". Por enquanto não há tela para editar o modelo.
 
 ### Menu
 Calendário, Escalas e Culto para todos; "Igreja" (rota /departamentos: link de entrada,

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CabecalhoSemana, NumeroDia } from "@/components/moldura";
-import { PRIMEIRO_SABADO } from "@/lib/culto";
+import { ehDiaDeCulto } from "@/lib/culto";
 
 /**
- * Calendário do mês da aba Culto: os sábados são clicáveis (abrem o programa
+ * Calendário do mês da aba Culto: os dias de culto (quarta, sábado, domingo) são clicáveis (abrem o programa
  * daquele culto); o escolhido fica marcado; o ponto mostra que já há alguém
  * escalado naquele sábado.
  */
@@ -29,7 +29,7 @@ export function GradeCulto({
       <div className="grid grid-cols-7">
         {dias.map((d) => {
           const foraDoMes = !d.startsWith(mes);
-          const sabado = new Date(`${d}T12:00:00Z`).getUTCDay() === 6 && !foraDoMes && d >= PRIMEIRO_SABADO;
+          const sabado = !foraDoMes && ehDiaDeCulto(d); // dia de culto: quarta, sábado ou domingo
           const escolhido = d === selecionado;
           const conteudo = (
             <>

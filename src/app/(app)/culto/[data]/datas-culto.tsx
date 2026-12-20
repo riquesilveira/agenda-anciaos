@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { cultoDaData } from "@/lib/culto";
 import { maiuscula, nomeDoMes } from "@/lib/datas";
 
 const MES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -82,7 +83,7 @@ export function DatasCulto({
               <span
                 className={`text-[10px] font-semibold tracking-wide uppercase ${ativo ? "text-indigo-100" : "text-slate-400"}`}
               >
-                {marca ?? "Sáb"}
+                {marca ?? cultoDaData(d)?.curto}
               </span>
               <span className="text-lg leading-6 font-bold">{Number(d.slice(8))}</span>
               <span className={`text-[11px] ${ativo ? "text-indigo-100" : "text-slate-500"}`}>
