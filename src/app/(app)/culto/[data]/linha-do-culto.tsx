@@ -1,146 +1,139 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpen, ChevronDown, Church } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
-import type { EtapaMontada, PessoaNaEtapa } from "@/lib/culto";
+import type { EtapaMontada } from "@/lib/culto";
 import { horaCurta } from "@/lib/datas";
 
-const PARTES = {
-  escola: { titulo: "Escola Sabatina", Icone: BookOpen },
-  culto: { titulo: "Culto", Icone: Church },
-} as const;
+const PARTES = { escola: "Escola Sabatina", culto: "Culto" } as const;
 
-const ehPregacao = (e: EtapaMontada) => e.fonte?.tipo === "pregacao";
+/** Cores de "evento de calendário" por origem (departamento). */
+const CORES = [
+  { chave: "música", barra: "bg-amber-500", fundo: "bg-amber-50", texto: "text-amber-900", sub: "text-amber-700" },
+  { chave: "escola", barra: "bg-teal-500", fundo: "bg-teal-50", texto: "text-teal-900", sub: "text-teal-700" },
+  { chave: "comunica", barra: "bg-sky-500", fundo: "bg-sky-50", texto: "text-sky-900", sub: "text-sky-700" },
+  { chave: "criança", barra: "bg-pink-500", fundo: "bg-pink-50", texto: "text-pink-900", sub: "text-pink-700" },
+  { chave: "mordomia", barra: "bg-emerald-500", fundo: "bg-emerald-50", texto: "text-emerald-900", sub: "text-emerald-700" },
+  { chave: "pregação", barra: "bg-indigo-500", fundo: "bg-indigo-50", texto: "text-indigo-900", sub: "text-indigo-700" },
+];
+const NEUTRA = { barra: "bg-slate-400", fundo: "bg-slate-50", texto: "text-slate-800", sub: "text-slate-500" };
 
-/** Até 3 avatares sobrepostos e um "+N". */
-function Rostos({ pessoas }: { pessoas: PessoaNaEtapa[] }) {
-  const mostrar = pessoas.slice(0, 3);
-  const resto = pessoas.length - mostrar.length;
-  return (
-    <span className="flex shrink-0 -space-x-2">
-      {mostrar.map((p, i) => (
-        <Avatar key={`${p.nome}-${i}`} nome={p.nome} foto={p.foto_url ?? null} tamanho={26} className="ring-2 ring-white" />
-      ))}
-      {resto > 0 && (
-        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-2 ring-white">
-          +{resto}
-        </span>
-      )}
-    </span>
-  );
+function corDa(e: EtapaMontada) {
+  const nome = (e.fonte?.tipo === "pregacao" ? "pregação" : (e.origem ?? "")).toLowerCase();
+  return CORES.find((c) => nome.includes(c.chave)) ?? NEUTRA;
 }
 
-function resumoNomes(pessoas: PessoaNaEtapa[]) {
-  const primeiros = pessoas.map((p) => p.nome.split(" ")[0]);
-  return primeiros.length > 2 ? `${primeiros.slice(0, 2).join(", ")} e mais ${primeiros.length - 2}` : primeiros.join(" e ");
+const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** Altura do bloco: proporcional à duração, com um mínimo para dar para tocar. */
+const PX_POR_MIN = 2.2;
+const ALTURA_MIN = 48;
+
+function agoraBrasilia() {
+  const p = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false })
+    .format(new Date())
+    .split(":");
+  return Number(p[0]) * 60 + Number(p[1]);
 }
 
-/** Linha do tempo vertical do culto; tocar na etapa mostra quem participa. */
-export function LinhaDoCulto({ etapas }: { etapas: EtapaMontada[] }) {
+/** Linha do tempo do culto no estilo de agenda de calendário; tocar no bloco mostra quem participa. */
+export function LinhaDoCulto({ etapas, ehHoje = false }: { etapas: EtapaMontada[]; ehHoje?: boolean }) {
   const [aberta, setAberta] = useState<string | null>(null);
-  return (
-    <div className="space-y-5">
-      {(["escola", "culto"] as const).map((parte) => {
-        const lista = etapas.filter((e) => e.parte === parte);
-        if (!lista.length) return null;
-        const { titulo, Icone } = PARTES[parte];
-        const inicio = lista.find((e) => e.horario)?.horario;
-        return (
-          <section key={parte} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-            <header className="mb-2 flex items-center gap-2.5 px-1">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                <Icone size={17} />
-              </span>
-              <h2 className="flex-1 font-semibold text-slate-900">{titulo}</h2>
-              {inicio && <span className="text-sm font-medium text-slate-500 tabular-nums">{horaCurta(inicio)}</span>}
-            </header>
+  const [agora, setAgora] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (!ehHoje) return;
+    setAgora(agoraBrasilia());
+    const t = setInterval(() => setAgora(agoraBrasilia()), 60_000);
+    return () => clearInterval(t);
+  }, [ehHoje]);
+
+  // Início e fim de cada etapa (o fim é o começo da próxima; a última dura 10 min).
+  const comTempo = etapas.map((e, i) => {
+    const ini = e.horario ? minutos(e.horario) : null;
+    const prox = etapas.slice(i + 1).find((x) => x.horario)?.horario;
+    const fim = ini === null ? null : prox ? minutos(prox) : ini + 10;
+    return { e, ini, fim };
+  });
+
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      {(["escola", "culto"] as const).map((parte) => {
+        const lista = comTempo.filter((x) => x.e.parte === parte);
+        if (!lista.length) return null;
+        return (
+          <section key={parte}>
+            <div className="flex items-center border-y border-slate-100 bg-slate-50/80 first:border-t-0">
+              <span className="w-14 shrink-0" />
+              <h2 className="py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{PARTES[parte]}</h2>
+            </div>
             <ol>
-              {lista.map((e, i) => {
+              {lista.map(({ e, ini, fim }) => {
                 const ativa = aberta === e.id;
                 const tem = e.pessoas.length > 0;
-                const destaque = ehPregacao(e) && tem;
-                const ultima = i === lista.length - 1;
+                const cor = corDa(e);
+                const altura = ini !== null && fim !== null ? Math.max(ALTURA_MIN, (fim - ini) * PX_POR_MIN) : ALTURA_MIN;
+                const pctAgora =
+                  agora !== null && ini !== null && fim !== null && agora >= ini && agora < fim
+                    ? ((agora - ini) / (fim - ini)) * 100
+                    : null;
                 return (
-                  <li key={e.id} className="relative flex gap-3">
-                    {/* trilho */}
-                    <span className="relative flex w-4 shrink-0 justify-center">
-                      {!ultima && <span className="absolute top-5 bottom-0 w-px bg-slate-200" />}
-                      {i > 0 && <span className="absolute top-0 h-3.5 w-px bg-slate-200" />}
-                      <span
-                        className={`relative mt-3.5 h-2.5 w-2.5 rounded-full ${
-                          tem ? "bg-indigo-500 ring-4 ring-indigo-100" : "border-2 border-slate-300 bg-white"
-                        }`}
-                      />
+                  <li key={e.id} className="relative flex border-t border-slate-100 first:border-t-0">
+                    {/* régua de horas */}
+                    <span className="w-14 shrink-0 pt-1.5 pr-2 text-right text-[11px] font-medium text-slate-400 tabular-nums">
+                      {e.horario ? horaCurta(e.horario) : ""}
                     </span>
-
-                    <div className="min-w-0 flex-1 pb-1">
+                    <div className="min-w-0 flex-1 border-l border-slate-100 py-1 pr-2 pl-1.5">
                       <button
                         type="button"
                         disabled={!tem}
                         onClick={() => setAberta(ativa ? null : e.id)}
                         aria-expanded={tem ? ativa : undefined}
-                        className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${
-                          destaque
-                            ? "bg-indigo-600 text-white"
-                            : ativa
-                              ? "bg-indigo-50"
-                              : tem
-                                ? "hover:bg-slate-50 active:bg-slate-100"
-                                : "cursor-default"
+                        style={{ minHeight: ativa ? undefined : altura - 8 }}
+                        className={`relative flex w-full overflow-hidden rounded-lg text-left transition ${cor.fundo} ${
+                          tem ? "active:brightness-95" : "cursor-default opacity-70"
                         }`}
                       >
-                        <span className="min-w-0 flex-1">
-                          <span
-                            className={`block text-[15px] leading-5 ${
-                              destaque ? "font-semibold" : tem ? "font-medium text-slate-900" : "text-slate-500"
-                            }`}
-                          >
-                            {e.horario && (
-                              <span className={`mr-1.5 tabular-nums ${destaque ? "text-indigo-200" : "text-indigo-600"}`}>
-                                {horaCurta(e.horario)}
-                              </span>
-                            )}
-                            {e.titulo}
-                          </span>
+                        <span className={`w-1 shrink-0 ${cor.barra}`} />
+                        <span className="min-w-0 flex-1 px-2.5 py-1.5">
+                          <span className={`block text-sm leading-5 font-semibold ${cor.texto}`}>{e.titulo}</span>
+                          {ini !== null && fim !== null && (
+                            <span className={`block text-[11px] ${cor.sub}`}>
+                              {horaCurta(hhmm(ini))} – {horaCurta(hhmm(fim))}
+                            </span>
+                          )}
                           {tem && !ativa && (
-                            <span className={`block truncate text-xs ${destaque ? "text-indigo-100" : "text-slate-500"}`}>
-                              {resumoNomes(e.pessoas)}
-                              {destaque && e.pessoas[0].funcao ? ` · ${e.pessoas[0].funcao}` : ""}
+                            <span className={`mt-0.5 block truncate text-xs ${cor.texto}`}>
+                              {e.pessoas.map((p) => p.nome).join(", ")}
+                            </span>
+                          )}
+                          {ativa && (
+                            <span className="mt-2 block space-y-1.5">
+                              {e.pessoas.map((p, j) => (
+                                <span key={`${p.nome}-${j}`} className="flex items-center gap-2">
+                                  <Avatar nome={p.nome} foto={p.foto_url ?? null} tamanho={28} />
+                                  <span className="min-w-0">
+                                    <span className={`block text-sm font-medium ${cor.texto}`}>{p.nome}</span>
+                                    {p.funcao && <span className={`block text-[11px] ${cor.sub}`}>{p.funcao}</span>}
+                                  </span>
+                                </span>
+                              ))}
+                              {e.origem && <span className={`block pt-1 text-[11px] ${cor.sub}`}>Da escala: {e.origem}</span>}
                             </span>
                           )}
                         </span>
-                        {tem && !ativa && <Rostos pessoas={e.pessoas} />}
-                        {tem && (
-                          <ChevronDown
-                            size={16}
-                            className={`shrink-0 transition ${ativa ? "rotate-180" : ""} ${destaque ? "text-indigo-200" : "text-slate-400"}`}
-                          />
-                        )}
                       </button>
-
-                      {ativa && (
-                        <div className="mt-1 mb-2 rounded-xl border border-indigo-100 bg-white px-3 py-2.5">
-                          <ul className="divide-y divide-slate-100">
-                            {e.pessoas.map((p, j) => (
-                              <li key={`${p.nome}-${j}`} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-                                <Avatar nome={p.nome} foto={p.foto_url ?? null} tamanho={36} />
-                                <span className="min-w-0">
-                                  <span className="block text-sm font-medium text-slate-900">{p.nome}</span>
-                                  {p.funcao && <span className="block text-xs text-slate-500">{p.funcao}</span>}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          {e.origem && (
-                            <p className="mt-2 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
-                              {e.origem}
-                            </p>
-                          )}
-                        </div>
-                      )}
                     </div>
+                    {pctAgora !== null && (
+                      <span
+                        className="pointer-events-none absolute right-0 left-12 flex items-center"
+                        style={{ top: `${pctAgora}%` }}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                        <span className="h-0.5 flex-1 bg-red-500" />
+                      </span>
+                    )}
                   </li>
                 );
               })}

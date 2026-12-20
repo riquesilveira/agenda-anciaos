@@ -125,7 +125,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
-        <LinhaDoCulto etapas={etapas} />
+        <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} />
       </section>
     </div>
   );
