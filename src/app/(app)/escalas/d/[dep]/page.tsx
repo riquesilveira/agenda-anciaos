@@ -86,6 +86,7 @@ export default async function EscalaDepartamento({
         })}
         arquivo={`escala-${departamento.nome.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${mes}.png`}
         rotulo="Compartilhar a escala"
+        pontos
       />
     ) : null;
 
@@ -103,12 +104,16 @@ export default async function EscalaDepartamento({
         modeloMensagem={mensagem?.texto ?? null}
         diaInicial={/^\d{4}-\d{2}-\d{2}$/.test(diaParam ?? "") ? diaParam : null}
         abas={abas}
-        compartilhar={compartilhar}
         cabecalho={
           <CabecalhoMes
             mes={mes}
             link={link}
-            direita={<span className="hidden truncate text-sm font-medium text-slate-500 sm:inline">Escala de {departamento.nome}</span>}
+            direita={
+              <div className="flex min-w-0 items-center gap-1">
+                <span className="hidden truncate text-sm font-medium text-slate-500 sm:inline">Escala de {departamento.nome}</span>
+                {compartilhar}
+              </div>
+            }
           />
         }
       />

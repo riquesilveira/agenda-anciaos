@@ -107,9 +107,8 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       nomes: e?.pregador_nome ? [e.pregador_nome] : [],
     };
   });
-  const resumo = (
-    <div className="space-y-2 text-sm">
-      <CompartilharImagem
+  const compartilhar = (
+    <CompartilharImagem
         titulo="Escala de pregação"
         mes={maiuscula(nomeDoMes(mes))}
         igreja={igreja}
@@ -124,8 +123,8 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         })}
         arquivo={`escala-pregacao-${mes}.png`}
         rotulo="Compartilhar a escala"
+        pontos
       />
-    </div>
   );
 
   return (
@@ -146,29 +145,27 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
                 {legenda}
               </div>
             )}
-            <div className="border-t border-slate-200 pt-5">{resumo}</div>
           </>
         }
       >
         <CabecalhoMes
           mes={mes}
           link={(m) => `/escalas?mes=${m}`}
-          direita={<span className="hidden text-sm font-medium text-slate-500 sm:inline">Escala de pregação</span>}
+          direita={
+            <div className="flex items-center gap-1">
+              <span className="hidden text-sm font-medium text-slate-500 sm:inline">Escala de pregação</span>
+              {compartilhar}
+            </div>
+          }
         />
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
-        <div className="space-y-3 px-4 pb-3 lg:hidden">
-          {legendaSemana && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ancião da semana</p>
-              {legendaSemana}
-            </div>
-          )}
-          {!legendaSemana && legenda}
-          {resumo}
-        </div>
         <DeslizarMes mes={mes} anterior={`/escalas?mes=${mesVizinho(mes, -1)}`} proximo={`/escalas?mes=${mesVizinho(mes, 1)}`}>
           <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} />
         </DeslizarMes>
+        <div className="space-y-1.5 border-t border-slate-100 px-4 py-3 lg:hidden">
+          {legendaSemana && <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ancião da semana</p>}
+          {legendaSemana ?? legenda}
+        </div>
         {lideranca && (
           <NovoPregadorRapido
             existentes={escala.map((e) => ({
