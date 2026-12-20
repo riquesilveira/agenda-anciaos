@@ -24,7 +24,6 @@ function corDa(e: EtapaMontada) {
 }
 
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 /** Altura do bloco: proporcional à duração, com um mínimo para dar para tocar. */
 const PX_POR_MIN = 2.2;
@@ -98,14 +97,9 @@ export function LinhaDoCulto({ etapas, ehHoje = false }: { etapas: EtapaMontada[
                         <span className={`w-1 shrink-0 ${cor.barra}`} />
                         <span className="min-w-0 flex-1 px-2.5 py-1.5">
                           <span className={`block text-sm leading-5 font-semibold ${cor.texto}`}>{e.titulo}</span>
-                          {ini !== null && fim !== null && (
-                            <span className={`block text-[11px] ${cor.sub}`}>
-                              {horaCurta(hhmm(ini))} – {horaCurta(hhmm(fim))}
-                            </span>
-                          )}
                           {tem && !ativa && (
-                            <span className={`mt-0.5 block truncate text-xs ${cor.texto}`}>
-                              {e.pessoas.map((p) => p.nome).join(", ")}
+                            <span className={`mt-0.5 block text-xs leading-4 ${cor.sub}`}>
+                              {e.pessoas.map((p) => (p.funcao ? `${p.nome} (${p.funcao})` : p.nome)).join(", ")}
                             </span>
                           )}
                           {ativa && (
