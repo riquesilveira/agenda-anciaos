@@ -16,7 +16,7 @@ import {
 import { addMonths, format, parseISO } from "date-fns";
 import { DeslizarMes } from "@/components/deslizar-mes";
 import { CabecalhoMes, Moldura } from "@/components/moldura";
-import { dataLonga, hojeISO, maiuscula } from "@/lib/datas";
+import { hojeISO } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
@@ -125,11 +125,6 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{maiuscula(dataLonga(data))}</p>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 lg:text-2xl">{culto.titulo}</h2>
-          <p className="text-sm text-slate-500">Toque numa etapa para ver quem participa.</p>
-        </div>
         <LinhaDoCulto etapas={etapas} />
       </section>
     </div>
