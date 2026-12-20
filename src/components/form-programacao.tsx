@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useRef } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { salvarProgramacao, type EstadoFormProgramacao } from "@/app/(app)/acoes";
 import { horaCurta, periodoCurto } from "@/lib/datas";
@@ -22,6 +22,7 @@ export function FormProgramacao({
   const [estado, acao, enviando] = useActionState<EstadoFormProgramacao, FormData>(salvarProgramacao, {});
   const confirmar = useRef<HTMLInputElement>(null);
   const p = programacao;
+  const [pregadorProprio, setPregadorProprio] = useState(Boolean(p?.pregador_proprio));
 
   return (
     <form
@@ -105,6 +106,47 @@ export function FormProgramacao({
         <label className="rotulo" htmlFor="descricao">Descrição</label>
         <textarea className="campo" id="descricao" name="descricao" rows={3} defaultValue={p?.descricao ?? ""} />
       </div>
+
+      <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3">
+        <legend className="px-1 text-sm font-medium text-slate-700">Pregador</legend>
+        <p className="text-sm text-slate-600">Quem escolhe o pregador desta programação?</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[
+            [false, "Não tem pregação ou é com o ancionato"],
+            [true, "Eu / o departamento escolhe"],
+          ].map(([valor, rotulo]) => (
+            <label
+              key={String(valor)}
+              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                pregadorProprio === valor ? "border-indigo-500 bg-indigo-50 font-medium text-indigo-900" : "border-slate-200 text-slate-700"
+              }`}
+            >
+              <input
+                type="radio"
+                name="pregador_proprio"
+                value={valor ? "1" : "0"}
+                checked={pregadorProprio === valor}
+                onChange={() => setPregadorProprio(valor as boolean)}
+                className="accent-indigo-600"
+              />
+              {rotulo as string}
+            </label>
+          ))}
+        </div>
+        {pregadorProprio && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="rotulo" htmlFor="pregador_nome">Nome do pregador</label>
+              <input className="campo" id="pregador_nome" name="pregador_nome" maxLength={80} defaultValue={p?.pregador_nome ?? ""} placeholder="Pode deixar para depois" />
+            </div>
+            <div>
+              <label className="rotulo" htmlFor="pregador_igreja">Igreja do pregador</label>
+              <input className="campo" id="pregador_igreja" name="pregador_igreja" maxLength={80} defaultValue={p?.pregador_igreja ?? ""} placeholder="Opcional" />
+            </div>
+            <p className="text-xs text-slate-500 sm:col-span-2">Aparece na escala de pregação. Dá para preencher ou mudar depois, editando a programação.</p>
+          </div>
+        )}
+      </fieldset>
 
       {estado.erro && <p className="text-sm text-red-600">{estado.erro}</p>}
 

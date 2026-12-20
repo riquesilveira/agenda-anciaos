@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cultosDoMes, cultoValido, mensagemConvite, mensagemLembrete, siglasAnciaos } from "../pregacao";
+import { programacaoOcupaCulto } from "../pregacao";
 
 describe("cultosDoMes", () => {
   it("dezembro/2026: 5 quartas, 4 sábados, 4 domingos, em ordem", () => {
@@ -63,4 +64,20 @@ it("respeita a cor escolhida por cada pessoa", () => {
   expect(s.get("j")?.cor).toBe("bg-green-800");
   expect(s.get("d")?.cor).toBe("bg-rose-500");
   expect(s.get("x")?.cor).toMatch(/^bg-/);
+});
+
+describe("programacaoOcupaCulto", () => {
+  it("quarta e domingo: a programação do dia ocupa o culto", () => {
+    expect(programacaoOcupaCulto("quarta", { data: "2027-01-06", hora_inicio: "19:30" }, "2027-01-06")).toBe(true);
+    expect(programacaoOcupaCulto("domingo_noite", { data: "2027-01-03", hora_inicio: null }, "2027-01-03")).toBe(true);
+  });
+  it("sábado: só se for de manhã ou sem horário", () => {
+    expect(programacaoOcupaCulto("sabado_manha", { data: "2027-01-02", hora_inicio: "09:00" }, "2027-01-02")).toBe(true);
+    expect(programacaoOcupaCulto("sabado_manha", { data: "2027-01-02", hora_inicio: null }, "2027-01-02")).toBe(true);
+    expect(programacaoOcupaCulto("sabado_manha", { data: "2027-01-02", hora_inicio: "17:00" }, "2027-01-02")).toBe(false);
+  });
+  it("outro dia ou culto especial: não ocupa", () => {
+    expect(programacaoOcupaCulto("quarta", { data: "2027-01-05", hora_inicio: null }, "2027-01-06")).toBe(false);
+    expect(programacaoOcupaCulto("especial", { data: "2027-01-06", hora_inicio: null }, "2027-01-06")).toBe(false);
+  });
 });

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
-import { nomeDoCulto, type CultoDoMes } from "@/lib/pregacao";
+import { nomeDoCulto, programacaoOcupaCulto, type CultoDoMes } from "@/lib/pregacao";
 import { anciaoDaSemana, corDoRodizio, sabadoDaSemana } from "@/lib/rodizio";
-import type { Pregacao, RodizioSemana } from "@/lib/tipos";
+import type { Pregacao, Programacao, RodizioSemana } from "@/lib/tipos";
 
 /**
  * Grade do mês da escala de pregação. Dia sem pregador fica limpo (só o
@@ -18,6 +18,7 @@ export function GradeEscala({
   siglas,
   podeAdicionar = false,
   rodizio = null,
+  programacoes = [],
 }: {
   mes: string; // yyyy-MM
   hoje: string;
@@ -27,6 +28,8 @@ export function GradeEscala({
   podeAdicionar?: boolean;
   /** Rodízio do ancião da semana: cada dia ganha a cor do ancião daquela semana. */
   rodizio?: Pick<RodizioSemana, "inicio" | "anciaos"> | null;
+  /** Programações cujo pregador é escolhido por quem organiza (ocupam o culto fixo do dia). */
+  programacoes?: Programacao[];
 }) {
   const inicio = parseISO(`${mes}-01`);
   const dias = eachDayOfInterval({ start: startOfWeek(startOfMonth(inicio)), end: endOfWeek(endOfMonth(inicio)) }).map((d) =>
@@ -48,7 +51,9 @@ export function GradeEscala({
     .join("");
 
   // Um dia por linha (só os dias com culto no mês), com espaço para o nome do pregador por extenso.
-  const datas = [...new Set(cultos.filter((c) => c.data.startsWith(mes)).map((c) => c.data))].sort();
+  const datas = [
+    ...new Set([...cultos.filter((c) => c.data.startsWith(mes)).map((c) => c.data), ...programacoes.filter((p) => p.data.startsWith(mes)).map((p) => p.data)]),
+  ].sort();
   const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   return (
@@ -56,7 +61,12 @@ export function GradeEscala({
       {css && <style>{css}</style>}
       <ul className="grade-pregacao divide-y divide-slate-100 border-t border-slate-100">
         {datas.map((d) => {
-          const doDia = cultos.filter((c) => c.data === d).map((c) => ({ c, e: porChave.get(`${c.data}|${c.culto}`) }));
+          const proprias = programacoes.filter((p) => p.data === d);
+          // Culto fixo sem pregador cadastrado dá lugar à programação que escolhe o próprio pregador.
+          const doDia = cultos
+            .filter((c) => c.data === d)
+            .map((c) => ({ c, e: porChave.get(`${c.data}|${c.culto}`) }))
+            .filter(({ c, e }) => e || !proprias.some((p) => programacaoOcupaCulto(c.culto, p, d)));
           const clicavel = podeAdicionar;
           const semana = anciaoDaSemana(rodizio, d);
           const cor = semana ? corDoRodizio(semana, semana.indice) : null;
@@ -82,6 +92,23 @@ export function GradeEscala({
                 {cor && <span className={`absolute top-1 right-1 h-2 w-2 rounded-full ${cor.ponto}`} />}
               </span>
               <span className="min-w-0 flex-1 space-y-1 self-center">
+                {proprias.map((p) => (
+                  <Link key={p.id} href={`/programacoes/${p.id}`} className="block">
+                    <span className="block text-xs text-slate-500">
+                      {p.titulo}
+                      {p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5).replace(":", "h").replace("h00", "h")}` : ""}
+                      {p.departamento?.nome && <span className="ml-1 font-medium">· pregador escolhido por {p.departamento.nome}</span>}
+                    </span>
+                    {p.pregador_nome ? (
+                      <span className="block truncate text-[15px] font-semibold text-slate-900">
+                        {p.pregador_nome}
+                        {p.pregador_igreja && <span className="ml-1 text-xs font-normal text-slate-500">({p.pregador_igreja})</span>}
+                      </span>
+                    ) : (
+                      <span className="block text-sm text-slate-400">Pregador a definir por quem organiza</span>
+                    )}
+                  </Link>
+                ))}
                 {doDia.map(({ c, e }) => {
                   const quem = e && !rodizio?.anciaos.length ? siglas.get(e.anciao_id) : undefined;
                   const conteudo = (

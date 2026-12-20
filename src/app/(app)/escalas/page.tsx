@@ -8,11 +8,11 @@ import { NovoPregadorRapido } from "@/components/novo-pregador-rapido";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { departamentosComEscala, listarDepartamentos, listarEscala, listarPerfis, escalasVisiveis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
+import { departamentosComEscala, listarDepartamentos, listarEscala, listarProgramacoes, listarPerfis, escalasVisiveis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
-import { cultosComEspeciais, nomeDoCulto, siglasAnciaos } from "@/lib/pregacao";
+import { cultosComEspeciais, nomeDoCulto, programacaoOcupaCulto, siglasAnciaos } from "@/lib/pregacao";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import { anciaoDaSemana, corDoRodizio } from "@/lib/rodizio";
@@ -41,14 +41,17 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   }
   const hoje = hojeISO();
   const mes = mesPermitido(/^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7));
-  const [escala, igreja, perfis, departamentos, comEscala, rodizio] = await Promise.all([
+  const [escala, igreja, perfis, departamentos, comEscala, rodizio, programacoesDoMes] = await Promise.all([
     listarEscala(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     nomeDaIgreja(supabase),
     listarPerfis(supabase),
     listarDepartamentos(supabase),
     departamentosComEscala(supabase),
     obterRodizio(supabase),
+    listarProgramacoes(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
   ]);
+  // Programações em que quem organiza escolhe o pregador (só as desta igreja; o distrito também é visível).
+  const comPregadorProprio = programacoesDoMes.filter((p) => p.pregador_proprio && p.igreja_id === perfil.igreja_id && p.data.startsWith(mes));
   const ancionato = perfis.filter((x) => ehLideranca(x));
   const siglas = siglasAnciaos(ancionato);
   const porChave = new Map(escala.map((e) => [`${e.data}|${e.culto}`, e]));
@@ -99,14 +102,23 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       </li>
     </ul>
   );
-  const linhasEscala = cultos.map((c) => {
-    const e = porChave.get(`${c.data}|${c.culto}`);
-    return {
-      data: c.data,
-      titulo: [nomeDoCulto({ culto: c.culto, titulo: e?.titulo }), e?.horario ? horaCurta(e.horario) : null].filter(Boolean).join(" · "),
-      nomes: e?.pregador_nome ? [e.pregador_nome] : [],
-    };
-  });
+  const linhasEscala = [
+    ...cultos
+      .filter((c) => porChave.has(`${c.data}|${c.culto}`) || !comPregadorProprio.some((p) => programacaoOcupaCulto(c.culto, p, c.data)))
+      .map((c) => {
+        const e = porChave.get(`${c.data}|${c.culto}`);
+        return {
+          data: c.data,
+          titulo: [nomeDoCulto({ culto: c.culto, titulo: e?.titulo }), e?.horario ? horaCurta(e.horario) : null].filter(Boolean).join(" · "),
+          nomes: e?.pregador_nome ? [e.pregador_nome] : [],
+        };
+      }),
+    ...comPregadorProprio.map((p) => ({
+      data: p.data,
+      titulo: [p.titulo, p.hora_inicio ? horaCurta(p.hora_inicio) : null].filter(Boolean).join(" · "),
+      nomes: p.pregador_nome ? [p.pregador_nome] : [],
+    })),
+  ].sort((a, b) => a.data.localeCompare(b.data));
   const compartilhar = (
     <CompartilharImagem
         titulo="Escala de pregação"
@@ -160,7 +172,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         />
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
         <DeslizarMes mes={mes} anterior={`/escalas?mes=${mesVizinho(mes, -1)}`} proximo={`/escalas?mes=${mesVizinho(mes, 1)}`}>
-          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} />
+          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} programacoes={comPregadorProprio} />
         </DeslizarMes>
         <div className="space-y-1.5 border-t border-slate-100 px-4 py-3 lg:hidden">
           {legendaSemana && <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ancião da semana</p>}

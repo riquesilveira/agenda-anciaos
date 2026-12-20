@@ -145,6 +145,10 @@ export interface Programacao {
   departamento_id: string | null;
   lider_avisado_em: string | null;
   lider_avisado_por: string | null;
+  /** Quem organiza escolhe o pregador (ex: Quarta do Poder); aparece na escala de pregação. */
+  pregador_proprio?: boolean;
+  pregador_nome?: string | null;
+  pregador_igreja?: string | null;
   criado_por: string | null;
   atualizado_por: string | null;
   created_at: string;

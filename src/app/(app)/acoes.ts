@@ -47,6 +47,10 @@ export async function salvarProgramacao(
     local: texto(form, "local"),
     origem,
     departamento_id: texto(form, "departamento_id"),
+    // Pregador escolhido por quem organiza: o nome é opcional (pode vir depois).
+    pregador_proprio: form.get("pregador_proprio") === "1",
+    pregador_nome: form.get("pregador_proprio") === "1" ? texto(form, "pregador_nome")?.slice(0, 80) ?? null : null,
+    pregador_igreja: form.get("pregador_proprio") === "1" ? texto(form, "pregador_igreja")?.slice(0, 80) ?? null : null,
   };
 
   if (!dados.titulo || !dados.data) return { erro: "Título e data são obrigatórios." };

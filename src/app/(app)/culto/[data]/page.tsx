@@ -18,6 +18,7 @@ import { DeslizarMes } from "@/components/deslizar-mes";
 import { CabecalhoMes, Moldura } from "@/components/moldura";
 import { hojeISO } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
+import { programacaoOcupaCulto } from "@/lib/pregacao";
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
 import { GradeCulto } from "./grade-culto";
@@ -31,9 +32,9 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) notFound();
   if (!ehDiaDeCulto(data)) redirect("/culto");
   const culto = cultoDaData(data);
-  const { supabase } = await exigirPerfil();
+  const { supabase, perfil } = await exigirPerfil();
 
-  const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }] = await Promise.all([
+  const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }, { data: proprias }] = await Promise.all([
     listarDepartamentos(supabase),
     supabase.from("culto_modelos").select("itens").maybeSingle<{ itens: EtapaCulto[] }>(),
     supabase
@@ -46,7 +47,17 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .eq("data", data)
       .eq("culto", culto.culto)
       .maybeSingle<{ pregador_nome: string | null; tema: string | null }>(),
+    // Programação do dia em que quem organiza escolhe o pregador (ex: Quarta do Poder).
+    supabase
+      .from("programacoes")
+      .select("data, hora_inicio, titulo, pregador_nome")
+      .eq("igreja_id", perfil.igreja_id)
+      .eq("data", data)
+      .eq("pregador_proprio", true)
+      .not("pregador_nome", "is", null)
+      .returns<{ data: string; hora_inicio: string | null; titulo: string; pregador_nome: string }[]>(),
   ]);
+  const dadaPelaProgramacao = (proprias ?? []).find((p) => programacaoOcupaCulto(culto.culto, p, data));
 
   const hoje = hojeISO();
   const proximoData = proximoCulto(hoje);
@@ -90,7 +101,11 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   const etapas = montarPrograma(modeloDoCulto, {
     escalas,
     nomeDepartamento: new Map(departamentos.map((d) => [d.id, d.nome])),
-    pregador: pregacao?.pregador_nome ? { nome: pregacao.pregador_nome, tema: pregacao.tema } : null,
+    pregador: pregacao?.pregador_nome
+      ? { nome: pregacao.pregador_nome, tema: pregacao.tema }
+      : dadaPelaProgramacao
+        ? { nome: dadaPelaProgramacao.pregador_nome, tema: dadaPelaProgramacao.titulo }
+        : null,
   });
 
   return (

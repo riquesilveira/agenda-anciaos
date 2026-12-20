@@ -119,3 +119,18 @@ export function siglasAnciaos(
   });
   return saida;
 }
+
+/**
+ * Uma programação com pregador escolhido por quem organiza ocupa o culto fixo
+ * do mesmo dia? Quarta e domingo à noite: sim. Sábado: só se começa de manhã
+ * (ou não tem horário), para um culto JA à tarde não esconder o culto divino.
+ */
+export function programacaoOcupaCulto(
+  culto: CultoPregacao,
+  p: { data: string; hora_inicio: string | null },
+  dataDoCulto: string,
+): boolean {
+  if (p.data !== dataDoCulto || culto === "especial") return false;
+  if (culto === "sabado_manha") return !p.hora_inicio || p.hora_inicio < "12:00";
+  return true;
+}
