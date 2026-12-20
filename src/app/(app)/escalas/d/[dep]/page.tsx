@@ -5,6 +5,7 @@ import { CabecalhoMes } from "@/components/moldura";
 import { departamentosComEscala, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
+import { MESES_AUTOMATICA, mesesSeguintes } from "@/lib/sorteio";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
@@ -36,7 +37,7 @@ export default async function EscalaDepartamento({
   if (visiveis && !visiveis.has(dep)) redirect("/escalas");
   const [membrosBase, diasBase, programacoesMes, { data: mensagem }, perfis] = await Promise.all([
     listarMembros(supabase, dep),
-    listarDiasEscala(supabase, dep, `${mes}-01`, ultimoDiaDoMes(mes)),
+    listarDiasEscala(supabase, dep, `${mes}-01`, ultimoDiaDoMes(mesesSeguintes(mes, MESES_AUTOMATICA).at(-1)!)),
     listarProgramacoes(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     supabase.from("escala_mensagens").select("texto").eq("departamento_id", dep).maybeSingle<{ texto: string }>(),
     listarPerfis(supabase),
@@ -45,7 +46,8 @@ export default async function EscalaDepartamento({
   const fotos = fotosDosMembros(membrosBase, perfis);
   const comFoto = <T extends { id: string; foto_url: string | null }>(m: T): T => ({ ...m, foto_url: m.foto_url ?? fotos.get(m.id) ?? null });
   const membros = membrosBase.map(comFoto);
-  const dias = diasBase.map((d) => ({ ...d, pessoas: (d.pessoas ?? []).map((p) => ({ ...p, membro: p.membro ? comFoto(p.membro) : p.membro })) }));
+  const diasPeriodo = diasBase.map((d) => ({ ...d, pessoas: (d.pessoas ?? []).map((p) => ({ ...p, membro: p.membro ? comFoto(p.membro) : p.membro })) }));
+  const dias = diasPeriodo.filter((d) => d.data.startsWith(mes));
   // Só as programações da igreja local, para o líder saber quando vai precisar de gente.
   const programacoesLocais = programacoesMes.filter((p) => p.origem === "local");
 
@@ -96,6 +98,7 @@ export default async function EscalaDepartamento({
         departamento={{ id: departamento.id, nome: departamento.nome }}
         membros={membros}
         diasIniciais={dias}
+        diasPeriodo={diasPeriodo}
         podeEditar={podeEditar}
         hoje={hoje}
         mes={mes}

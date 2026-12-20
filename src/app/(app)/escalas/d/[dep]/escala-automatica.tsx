@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Shuffle, X } from "lucide-react";
-import { datasDoMes, sortearEscala } from "@/lib/sorteio";
+import { MESES_AUTOMATICA, datasDoMes, mesesSeguintes, sortearEscala } from "@/lib/sorteio";
+import { maiuscula, nomeDoMes } from "@/lib/datas";
 import type { EscalaDia, MembroDepartamento } from "@/lib/tipos";
 import { salvarEscalaSorteada } from "../../../acoes";
 
@@ -52,6 +53,8 @@ export function EscalaAutomatica({
       localStorage.setItem(chave, JSON.stringify(porDiaSemana));
     } catch {}
   }, [chave, porDiaSemana]);
+  const [quantosMeses, setQuantosMeses] = useState(1);
+  const meses = mesesSeguintes(mes, quantosMeses);
   const [plano, setPlano] = useState<Map<string, string[]> | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, iniciar] = useTransition();
@@ -62,7 +65,7 @@ export function EscalaAutomatica({
     for (const d of dias) mapa.set(d.data, [...(mapa.get(d.data) ?? []), ...(d.pessoas ?? []).map((p) => p.membro_id)]);
     return mapa;
   }, [dias]);
-  const datas = datasDoMes(mes, diasSemana, mes === hoje.slice(0, 7) ? hoje : `${mes}-01`);
+  const datas = meses.flatMap((m) => datasDoMes(m, diasSemana, m === hoje.slice(0, 7) ? hoje : `${m}-01`));
 
   const sortear = () => {
     setErro("");
@@ -111,6 +114,32 @@ export function EscalaAutomatica({
       </div>
 
       <div>
+        <span className="rotulo">Quantos meses</span>
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: MESES_AUTOMATICA }, (_, i) => i + 1).map((n) => {
+            const on = quantosMeses === n;
+            const ate = mesesSeguintes(mes, n).at(-1)!;
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  setPlano(null);
+                  setQuantosMeses(n);
+                }}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${
+                  on ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200"
+                }`}
+              >
+                {n === 1 ? maiuscula(nomeDoMes(mes).split(" de ")[0]) : `Até ${nomeDoMes(ate).split(" de ")[0]}`}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
         <span className="rotulo">Em quais dias</span>
         <div className="flex flex-wrap gap-1.5">
           {SEMANA.map((s, i) => {
@@ -148,7 +177,10 @@ export function EscalaAutomatica({
             {[6, 0, 1, 2, 3, 4, 5]
               .filter((d) => diasSemana.includes(d))
               .map((d) => (
-                <label key={d} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-1.5 ring-1 ring-slate-200">
+                <label
+                  key={d}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-1.5 ring-1 ring-slate-200"
+                >
                   <span className="text-sm font-medium text-slate-700 capitalize">{DIA_LONGO[d]}</span>
                   <select
                     className="campo w-20 py-1"
@@ -176,7 +208,7 @@ export function EscalaAutomatica({
           <Shuffle size={16} /> Sortear {datas.length ? `${datas.length} ${datas.length === 1 ? "dia" : "dias"}` : ""}
         </button>
       )}
-      {!datas.length && <p className="text-xs text-slate-500">Escolha pelo menos um dia da semana (que ainda não passou neste mês).</p>}
+      {!datas.length && <p className="text-xs text-slate-500">Escolha pelo menos um dia da semana (que ainda não passou).</p>}
 
       {plano && (
         <div className="space-y-3">
@@ -186,21 +218,35 @@ export function EscalaAutomatica({
                 const novos = plano.get(d) ?? [];
                 const ja = jaEscalados.get(d) ?? [];
                 if (!novos.length && !ja.length) return null;
+                const virouMes =
+                  quantosMeses > 1 &&
+                  datas.find((x) => (plano.get(x)?.length || jaEscalados.get(x)?.length) && x.slice(0, 7) === d.slice(0, 7)) ===
+                    d;
                 return (
-                  <li key={d} className="flex gap-3 px-3 py-2">
-                    <span className="w-20 shrink-0 font-medium text-slate-700">{rotulo(d)}</span>
-                    <span className="min-w-0 flex-1 text-slate-700">
-                      {ja.map((m) => (
-                        <span key={m} className="mr-1.5 text-slate-400">
-                          {nomeDe.get(m) ?? "?"}
-                        </span>
-                      ))}
-                      {novos.map((m) => (
-                        <span key={m} className="mr-1.5 inline-block rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">
-                          {nomeDe.get(m)}
-                        </span>
-                      ))}
-                    </span>
+                  <li key={d} className="px-3 py-2">
+                    {virouMes && (
+                      <p className="pb-1 text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+                        {maiuscula(nomeDoMes(d.slice(0, 7)))}
+                      </p>
+                    )}
+                    <div className="flex gap-3">
+                      <span className="w-20 shrink-0 font-medium text-slate-700">{rotulo(d)}</span>
+                      <span className="min-w-0 flex-1 text-slate-700">
+                        {ja.map((m) => (
+                          <span key={m} className="mr-1.5 text-slate-400">
+                            {nomeDe.get(m) ?? "?"}
+                          </span>
+                        ))}
+                        {novos.map((m) => (
+                          <span
+                            key={m}
+                            className="mr-1.5 inline-block rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800"
+                          >
+                            {nomeDe.get(m)}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
                   </li>
                 );
               })}

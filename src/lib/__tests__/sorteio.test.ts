@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datasDoMes, sortearEscala } from "../sorteio";
+import { datasDoMes, mesesSeguintes, sortearEscala } from "../sorteio";
 
 const sabados = ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30"];
 
@@ -53,5 +53,12 @@ describe("escala automática", () => {
     expect(plano.get("2027-01-02")).toHaveLength(6);
     expect(plano.get("2027-01-03")).toHaveLength(3);
     expect(plano.get("2027-01-06")).toHaveLength(2);
+  });
+});
+
+describe("mesesSeguintes", () => {
+  it("vira o ano", () => {
+    expect(mesesSeguintes("2027-11", 3)).toEqual(["2027-11", "2027-12", "2028-01"]);
+    expect(mesesSeguintes("2027-01", 1)).toEqual(["2027-01"]);
   });
 });

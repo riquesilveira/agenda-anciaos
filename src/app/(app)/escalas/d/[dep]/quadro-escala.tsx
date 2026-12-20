@@ -38,6 +38,7 @@ export function QuadroEscala({
   departamento,
   membros,
   diasIniciais,
+  diasPeriodo,
   podeEditar,
   hoje,
   mes,
@@ -52,6 +53,8 @@ export function QuadroEscala({
   departamento: { id: string; nome: string };
   membros: MembroDepartamento[];
   diasIniciais: EscalaDia[];
+  /** Dias deste mês e dos próximos (escala automática de vários meses). */
+  diasPeriodo?: EscalaDia[];
   podeEditar: boolean;
   hoje: string;
   mes: string; // yyyy-MM
@@ -388,7 +391,7 @@ export function QuadroEscala({
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
         {podeEditar && membros.length > 0 && (
           <div className="px-4 pb-3 sm:px-5">
-            <EscalaAutomatica departamentoId={departamento.id} mes={mes} hoje={hoje} membros={membros} dias={dias} />
+            <EscalaAutomatica departamentoId={departamento.id} mes={mes} hoje={hoje} membros={membros} dias={diasPeriodo ?? dias} />
           </div>
         )}
         {!podeEditar && compartilhar && <div className="px-4 pb-3 lg:hidden">{compartilhar}</div>}

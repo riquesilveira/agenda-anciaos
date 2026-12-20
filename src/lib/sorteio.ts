@@ -56,3 +56,15 @@ export function datasDoMes(mes: string, diasDaSemana: number[], desde: string): 
   }
   return saida;
 }
+
+/** Até quantos meses a escala automática sorteia de uma vez. */
+export const MESES_AUTOMATICA = 3;
+
+/** O mês e os seguintes: mesesSeguintes("2027-11", 3) = ["2027-11", "2027-12", "2028-01"]. */
+export function mesesSeguintes(mes: string, quantos: number): string[] {
+  const [a, m] = mes.split("-").map(Number);
+  return Array.from({ length: quantos }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1 + i, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
