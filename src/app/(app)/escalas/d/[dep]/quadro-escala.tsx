@@ -8,7 +8,7 @@ import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, 
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { DeslizarMes } from "@/components/deslizar-mes";
-import { CabecalhoSemana, Moldura, NumeroDia } from "@/components/moldura";
+import { Moldura } from "@/components/moldura";
 import { dataLonga, fimDe, horaCurta, maiuscula } from "@/lib/datas";
 import { mensagemAvisoEscala, mensagemLinkLembretes } from "@/lib/escalas";
 import { linkWhatsapp } from "@/lib/resumo";
@@ -234,9 +234,9 @@ export function QuadroEscala({
               <h2 className="font-semibold">Equipe de {departamento.nome}</h2>
               <p className="text-xs text-slate-500">
                 {modo === "lateral" ? (
-                  "Arraste um nome até o dia do calendário."
+                  "Arraste um nome até o dia."
                 ) : (
-                  "Toque num dia do calendário para escalar."
+                  "Toque num dia para escalar."
                 )}
               </p>
             </div>
@@ -434,76 +434,94 @@ export function QuadroEscala({
             anterior={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), -1), "yyyy-MM")}`}
             proximo={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), 1), "yyyy-MM")}`}
           >
-          <CabecalhoSemana />
-            <div className="grid grid-cols-7">
-              {grade.map((data) => {
-                const doMes = data.startsWith(mes);
+            {/* Escala em linhas: um dia por linha, com espaço para os nomes por extenso. */}
+            <ul className="divide-y divide-slate-100 border-t border-slate-100">
+              {diasNavegaveis.map((data) => {
                 const pessoas = pessoasDoDia(data);
-                const eventos = doMes ? eventosDoDia(data) : [];
+                const eventos = eventosDoDia(data);
+                const infoDia = (porData.get(data) ?? []).find((d) => d.titulo || d.horario);
                 const ehAberto = aberto === data;
                 const destacado = alvo === data;
+                const dt = parseISO(data);
+                const passou = data < hoje;
                 return (
-                  <button
-                    key={data}
-                    type="button"
-                    disabled={!doMes}
-                    onDragOver={(e) => {
-                      if (!podeEditar || !doMes) return;
-                      e.preventDefault();
-                      setAlvo(data);
-                    }}
-                    onDragLeave={() => setAlvo((a) => (a === data ? null : a))}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setAlvo(null);
-                      const id = e.dataTransfer.getData("text/plain");
-                      if (id && doMes) escalar(data, id);
-                    }}
-                    onClick={() => {
-                      if (!doMes) return;
-                      if (selecionado && podeEditar) escalar(data, selecionado);
-                      else if (window.innerWidth < 1024) abrirDia(data); // celular: rola até o painel do dia
-                      else {
-                        setAberto(data);
-                        setFila(null);
-                      }
-                    }}
-                    className={`relative flex min-h-[4.5rem] flex-col items-stretch gap-1 border-r border-b border-slate-200/80 p-1 text-left transition sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
-                      !doMes ? "" : "hover:bg-slate-50"
-                    } ${destacado ? "z-10 bg-indigo-50 ring-2 ring-indigo-500 ring-inset" : ""} ${
-                      ehAberto && !destacado ? "z-10 ring-2 ring-indigo-300 ring-inset" : ""
-                    } ${selecionado && podeEditar && doMes ? "cursor-copy" : ""}`}
-                  >
-                    <span className="self-center sm:mb-1 sm:self-start">
-                      <NumeroDia dia={data} hoje={hoje} foraDoMes={!doMes} />
-                    </span>
-                    {eventos.slice(0, 1).map((e) => (
+                  <li key={data}>
+                    <button
+                      type="button"
+                      onDragOver={(e) => {
+                        if (!podeEditar) return;
+                        e.preventDefault();
+                        setAlvo(data);
+                      }}
+                      onDragLeave={() => setAlvo((a) => (a === data ? null : a))}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setAlvo(null);
+                        const id = e.dataTransfer.getData("text/plain");
+                        if (id) escalar(data, id);
+                      }}
+                      onClick={() => {
+                        if (selecionado && podeEditar) escalar(data, selecionado);
+                        else if (window.innerWidth < 1024) abrirDia(data);
+                        else {
+                          setAberto(data);
+                          setFila(null);
+                        }
+                      }}
+                      className={`flex w-full items-stretch gap-3 px-3 py-2.5 text-left transition sm:px-5 ${passou ? "opacity-55" : ""} ${
+                        destacado ? "bg-indigo-50 ring-2 ring-indigo-500 ring-inset" : ehAberto && !celular ? "bg-indigo-50/60" : "hover:bg-slate-50 active:bg-slate-100"
+                      } ${selecionado && podeEditar ? "cursor-copy" : ""}`}
+                    >
                       <span
-                        key={e.id}
-                        className="truncate rounded-md border-l-2 border-l-sky-500 bg-sky-50 px-1 py-0.5 text-[10px] leading-4 text-sky-800 sm:px-2 sm:text-xs"
-                        title={`Na igreja: ${e.titulo}`}
-                      >
-                        {e.hora_inicio && <b>{horaCurta(e.hora_inicio)} </b>}
-                        {e.titulo}
-                      </span>
-                    ))}
-                    {eventos.length > 1 && <span className="px-1 text-[10px] text-sky-700 sm:px-2 sm:text-xs">+{eventos.length - 1} na igreja</span>}
-                    {pessoas.slice(0, 3).map((p) => (
-                      <span
-                        key={p.id}
-                        className={`truncate rounded-md border-l-2 px-1 py-0.5 text-[10px] leading-4 font-medium sm:px-2 sm:text-xs ${
-                          p.avisado_em ? "border-l-emerald-500 bg-emerald-50 text-emerald-800" : "border-l-indigo-500 bg-indigo-50 text-indigo-800"
+                        className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-1 ${
+                          data === hoje ? "bg-indigo-600 text-white" : "bg-slate-50 text-slate-700"
                         }`}
-                        title={`${p.membro?.nome ?? ""}${p.funcao ? ` (${p.funcao})` : ""}`}
                       >
-                        {(p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "?").split(" ")[0]}
+                        <span className={`text-[10px] font-semibold uppercase ${data === hoje ? "text-indigo-100" : "text-slate-500"}`}>
+                          {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][dt.getDay()]}
+                        </span>
+                        <span className="text-lg leading-6 font-bold">{format(dt, "d")}</span>
                       </span>
-                    ))}
-                    {pessoas.length > 3 && <span className="px-1 text-[10px] text-slate-500 sm:px-2 sm:text-xs">+{pessoas.length - 3}</span>}
-                  </button>
+                      <span className="min-w-0 flex-1 space-y-1 self-center">
+                        {(infoDia || eventos.length > 0) && (
+                          <span className="block truncate text-xs text-slate-500">
+                            {infoDia && [infoDia.titulo, infoDia.horario ? horaCurta(infoDia.horario) : null].filter(Boolean).join(" · ")}
+                            {infoDia && eventos.length > 0 && " · "}
+                            {eventos.length > 0 && <span className="text-sky-700">Na igreja: {eventos.map((e) => e.titulo).join(", ")}</span>}
+                          </span>
+                        )}
+                        {pessoas.length ? (
+                          <span className="flex flex-wrap gap-1.5">
+                            {pessoas.map((p) => {
+                              const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "?";
+                              return (
+                                <span
+                                  key={p.id}
+                                  className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5 text-sm font-medium ${
+                                    p.resposta === "recusado"
+                                      ? "bg-red-50 text-red-700 line-through"
+                                      : p.avisado_em || p.resposta === "confirmado"
+                                        ? "bg-emerald-50 text-emerald-800"
+                                        : "bg-indigo-50 text-indigo-900"
+                                  }`}
+                                >
+                                  <Avatar nome={nome} foto={p.membro?.foto_url ?? membroPorId.get(p.membro_id)?.foto_url} tamanho={22} />
+                                  {nome}
+                                  {p.funcao && <span className="text-xs font-normal opacity-70">{p.funcao}</span>}
+                                </span>
+                              );
+                            })}
+                          </span>
+                        ) : (
+                          <span className="block text-sm text-slate-400">{podeEditar ? (celular ? "Toque para escalar" : "Clique ou arraste um nome até aqui") : "Ninguém escalado"}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+              {diasNavegaveis.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate-500">Nenhum dia neste mês.</li>}
+            </ul>
           </DeslizarMes>
       </Moldura>
 
