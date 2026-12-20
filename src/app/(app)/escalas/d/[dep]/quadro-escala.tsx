@@ -768,7 +768,7 @@ export function QuadroEscala({
                               ? "border-indigo-600 bg-indigo-600 text-white"
                               : `border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 ${pode ? "" : "opacity-50"}`
                           }`}
-                          title={pode ? undefined : `${m.nome} costuma servir: ${resumoDias(m.dias_disponiveis)}`}
+                          title={pode ? undefined : `${m.nome} costuma participar: ${resumoDias(m.dias_disponiveis)}`}
                         >
                           <Avatar nome={m.nome} foto={m.foto_url} tamanho={28} />
                           <span className="min-w-0 flex-1">

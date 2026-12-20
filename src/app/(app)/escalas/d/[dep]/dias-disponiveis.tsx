@@ -13,7 +13,7 @@ export function CampoDiasDisponiveis({ padrao }: { padrao?: number[] | null }) {
   return (
     <fieldset>
       <legend className="text-xs font-medium text-slate-600">
-        Dias em que pode servir <span className="font-normal text-slate-400">(nenhum marcado = qualquer dia)</span>
+        Dias em que pode participar <span className="font-normal text-slate-400">(nenhum marcado = qualquer dia)</span>
       </legend>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {DIAS.map(([n, rotulo]) => (
