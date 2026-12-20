@@ -536,7 +536,8 @@ export function QuadroEscala({
           {folha && (
             <button type="button" aria-label="Fechar" className="fixed inset-0 z-40 bg-slate-900/40" onClick={() => setFolhaPedida(false)} />
           )}
-          {aberto && (
+          {/* No celular o dia só aparece na janela (ao tocar numa data); no computador fica abaixo do calendário. */}
+          {aberto && (!celular || folha) && (
             <section
               id="painel-dia"
               className={
