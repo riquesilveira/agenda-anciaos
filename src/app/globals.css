@@ -46,6 +46,11 @@
   background-color: var(--color-indigo-50) !important;
   box-shadow: inset 0 0 0 2px var(--color-indigo-500);
 }
+/* Escala de pregação: o dia tocado fica na cor do ancião da semana. */
+[data-selecionado][data-semana] {
+  background-color: rgb(var(--cor-semana) / 0.2) !important;
+  box-shadow: inset 0 0 0 2px rgb(var(--cor-semana));
+}
 
 /* Cartão aberto no celular: a barra de navegação de baixo some para não ficar por cima. */
 body[data-folha-aberta] .nav-inferior {

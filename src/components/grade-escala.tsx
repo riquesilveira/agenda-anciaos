@@ -70,6 +70,7 @@ export function GradeEscala({
               data-pregacao-dia={clicavel ? d : undefined}
               title={semana ? `Semana de ${semana.nome}` : undefined}
               data-semana={semana ? sabadoDaSemana(d) : undefined}
+              style={semana ? ({ "--cor-semana": corDoRodizio(semana, semana.indice).rgb } as React.CSSProperties) : undefined}
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
                 semana
                   ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.
