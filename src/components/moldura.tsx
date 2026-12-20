@@ -91,12 +91,15 @@ export function CabecalhoSemana() {
 }
 
 /** Número do dia (hoje em azul). */
+/** Quarta, sábado e domingo (dias de culto) ficam em negrito. */
+const DIAS_DE_CULTO_SEMANA = [0, 3, 6];
+
 export function NumeroDia({ dia, hoje, foraDoMes }: { dia: string; hoje: string; foraDoMes: boolean }) {
   return (
     <span
       className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm sm:h-9 sm:min-w-9 sm:text-base ${
         dia === hoje ? "font-bold text-indigo-600" : foraDoMes ? "text-slate-300" : "text-slate-800"
-      }`}
+      } ${DIAS_DE_CULTO_SEMANA.includes(new Date(`${dia}T12:00:00Z`).getUTCDay()) ? "font-bold" : ""}`}
     >
       {Number(dia.slice(8))}
     </span>
