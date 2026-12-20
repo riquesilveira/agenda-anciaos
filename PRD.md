@@ -235,7 +235,7 @@ quem não pode naquele dia aparece apagado no fim da lista (o líder ainda pode 
 ### Pregador escolhido pela programação
 Ao cadastrar uma programação, quem cria responde "Quem escolhe o pregador?":
 "Não tem pregação / ancionato" ou "Eu / o departamento escolhe". Na
-segunda, abre o nome e a igreja do pregador (opcionais; dá para preencher
+segunda, abre o nome do pregador (opcional; dá para preencher
 depois editando). A programação aparece na escala de pregação no dia dela e
 toma o lugar do culto fixo sem pregador do mesmo dia (quarta e domingo sempre;
 sábado só se for de manhã ou sem horário). Se o ancionato já cadastrou um

@@ -102,7 +102,6 @@ export function GradeEscala({
                     {p.pregador_nome ? (
                       <span className="block truncate text-[15px] font-semibold text-slate-900">
                         {p.pregador_nome}
-                        {p.pregador_igreja && <span className="ml-1 text-xs font-normal text-slate-500">({p.pregador_igreja})</span>}
                       </span>
                     ) : (
                       <span className="block text-sm text-slate-400">Pregador a definir por quem organiza</span>

@@ -134,16 +134,10 @@ export function FormProgramacao({
           ))}
         </div>
         {pregadorProprio && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="rotulo" htmlFor="pregador_nome">Nome do pregador</label>
-              <input className="campo" id="pregador_nome" name="pregador_nome" maxLength={80} defaultValue={p?.pregador_nome ?? ""} placeholder="Pode deixar para depois" />
-            </div>
-            <div>
-              <label className="rotulo" htmlFor="pregador_igreja">Igreja do pregador</label>
-              <input className="campo" id="pregador_igreja" name="pregador_igreja" maxLength={80} defaultValue={p?.pregador_igreja ?? ""} placeholder="Opcional" />
-            </div>
-            <p className="text-xs text-slate-500 sm:col-span-2">Aparece na escala de pregação. Dá para preencher ou mudar depois, editando a programação.</p>
+          <div className="space-y-1">
+            <label className="rotulo" htmlFor="pregador_nome">Nome do pregador</label>
+            <input className="campo" id="pregador_nome" name="pregador_nome" maxLength={80} defaultValue={p?.pregador_nome ?? ""} placeholder="Ex: Pr. João Silva" />
+            <p className="text-xs text-slate-500">Opcional. Aparece na escala de pregação; dá para preencher depois, editando a programação.</p>
           </div>
         )}
       </fieldset>
