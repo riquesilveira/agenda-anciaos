@@ -52,7 +52,7 @@ export async function listarEscala(supabase: SupabaseClient, de: string, ate: st
 }
 
 /** Colunas da equipe que qualquer pessoa da igreja pode ler (WhatsApp e token não). */
-const COLUNAS_MEMBRO = "id, departamento_id, nome, ativo, foto_url, lembretes_ativos_em";
+const COLUNAS_MEMBRO = "id, departamento_id, nome, ativo, foto_url, lembretes_ativos_em, dias_disponiveis";
 
 /**
  * Equipe do departamento. WhatsApp e link pessoal vêm de contatos_da_equipe(),

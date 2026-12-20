@@ -225,3 +225,9 @@ só vê). Nada vem marcado; `?como=lider|membro` só pré-seleciona (links antig
 Next.js 15 (App Router) + Supabase (Auth + Postgres + RLS) + Resend (e-mail).
 Site hospedado no **Render** (mesma conta do Helsis); resumos agendados pelo
 **GitHub Actions**. Tudo cabe nos planos gratuitos.
+
+### Dias disponíveis do associado
+Ao cadastrar ou editar alguém da equipe, o líder marca os dias da semana em que a
+pessoa pode servir (nenhum marcado = qualquer dia; `departamento_membros.dias_disponiveis`).
+A escala automática só sorteia a pessoa nesses dias; na janela de escalar do celular,
+quem não pode naquele dia aparece apagado no fim da lista (o líder ainda pode escalar).

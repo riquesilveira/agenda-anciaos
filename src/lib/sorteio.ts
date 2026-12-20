@@ -12,6 +12,8 @@ export function sortearEscala(opcoes: {
   porDia: number | ((data: string) => number);
   /** Quem já está em cada data (fica e conta no equilíbrio). */
   jaEscalados?: Map<string, string[]>;
+  /** Quem pode servir em cada data (dias disponíveis do associado). Sem isso, todos podem. */
+  disponivel?: (membro: string, data: string) => boolean;
   aleatorio?: () => number;
 }): Map<string, string[]> {
   const { membros, aleatorio = Math.random } = opcoes;
@@ -28,7 +30,7 @@ export function sortearEscala(opcoes: {
     const novos: string[] = [];
     const faltam = Math.max(0, Math.min(quantos(data), membros.length) - jaNoDia.length);
     for (let i = 0; i < faltam; i++) {
-      const livres = membros.filter((m) => !jaNoDia.includes(m) && !novos.includes(m));
+      const livres = membros.filter((m) => !jaNoDia.includes(m) && !novos.includes(m) && (opcoes.disponivel?.(m, data) ?? true));
       if (!livres.length) break;
       const descansados = livres.filter((m) => !anterior.includes(m));
       const candidatos = descansados.length ? descansados : livres;
@@ -67,4 +69,9 @@ export function mesesSeguintes(mes: string, quantos: number): string[] {
     const d = new Date(Date.UTC(a, m - 1 + i, 1));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   });
+}
+
+/** O associado pode servir nesta data? (sem dias marcados = qualquer dia) */
+export function podeNoDia(diasDisponiveis: number[] | null | undefined, data: string): boolean {
+  return !diasDisponiveis?.length || diasDisponiveis.includes(new Date(`${data}T12:00:00Z`).getUTCDay());
 }

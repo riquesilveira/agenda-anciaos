@@ -623,6 +623,12 @@ function emailDoAssociado(valor: string | null): string | null | false {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : false;
 }
 
+/** Dias da semana marcados no formulário do associado (nenhum = qualquer dia). */
+function diasDisponiveis(form: FormData): number[] | null {
+  const dias = [...new Set(form.getAll("dias").map(Number))].filter((n) => Number.isInteger(n) && n >= 0 && n <= 6).sort();
+  return dias.length && dias.length < 7 ? dias : null;
+}
+
 export async function adicionarMembro(form: FormData): Promise<{ erro?: string }> {
   const { supabase, perfil } = await exigirPerfil();
   const departamentoId = texto(form, "departamento_id");
@@ -632,7 +638,7 @@ export async function adicionarMembro(form: FormData): Promise<{ erro?: string }
   if (zap.erro) return { erro: zap.erro };
   const email = emailDoAssociado(texto(form, "email"));
   if (email === false) return { erro: "E-mail inválido." };
-  const { error } = await supabase.from("departamento_membros").insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor, email });
+  const { error } = await supabase.from("departamento_membros").insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) });
   if (error) return { erro: "Não foi possível adicionar. Só o líder do departamento (ou um ancião) pode mexer na equipe." };
   revalidatePath("/escalas", "layout");
   return {};
@@ -649,7 +655,7 @@ export async function editarMembro(form: FormData): Promise<{ erro?: string }> {
   if (zap.erro) return { erro: zap.erro };
   const email = emailDoAssociado(texto(form, "email"));
   if (email === false) return { erro: "E-mail inválido." };
-  const { error } = await supabase.from("departamento_membros").update({ nome, whatsapp: zap.valor, email }).eq("id", id);
+  const { error } = await supabase.from("departamento_membros").update({ nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) }).eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/escalas", "layout");
   return {};

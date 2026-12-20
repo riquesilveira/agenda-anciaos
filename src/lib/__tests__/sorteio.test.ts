@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datasDoMes, mesesSeguintes, sortearEscala } from "../sorteio";
+import { datasDoMes, mesesSeguintes, podeNoDia, sortearEscala } from "../sorteio";
 
 const sabados = ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30"];
 
@@ -60,5 +60,24 @@ describe("mesesSeguintes", () => {
   it("vira o ano", () => {
     expect(mesesSeguintes("2027-11", 3)).toEqual(["2027-11", "2027-12", "2028-01"]);
     expect(mesesSeguintes("2027-01", 1)).toEqual(["2027-01"]);
+  });
+});
+
+describe("dias disponíveis", () => {
+  it("só sorteia a pessoa nos dias em que ela pode", () => {
+    const dias = { a: [6], b: null, c: [0] } as Record<string, number[] | null>;
+    const plano = sortearEscala({
+      datas: ["2027-01-02", "2027-01-03"], // sábado, domingo
+      membros: ["a", "b", "c"],
+      porDia: 3,
+      disponivel: (m, d) => podeNoDia(dias[m], d),
+    });
+    expect([...(plano.get("2027-01-02") ?? [])].sort()).toEqual(["a", "b"]);
+    expect([...(plano.get("2027-01-03") ?? [])].sort()).toEqual(["b", "c"]);
+  });
+  it("sem dias marcados pode em qualquer dia", () => {
+    expect(podeNoDia(null, "2027-01-06")).toBe(true);
+    expect(podeNoDia([], "2027-01-06")).toBe(true);
+    expect(podeNoDia([6], "2027-01-06")).toBe(false);
   });
 });

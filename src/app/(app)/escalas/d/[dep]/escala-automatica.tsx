@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Shuffle, X } from "lucide-react";
-import { MESES_AUTOMATICA, datasDoMes, mesesSeguintes, sortearEscala } from "@/lib/sorteio";
+import { MESES_AUTOMATICA, datasDoMes, mesesSeguintes, podeNoDia, sortearEscala } from "@/lib/sorteio";
 import { maiuscula, nomeDoMes } from "@/lib/datas";
 import type { EscalaDia, MembroDepartamento } from "@/lib/tipos";
 import { salvarEscalaSorteada } from "../../../acoes";
@@ -60,6 +60,7 @@ export function EscalaAutomatica({
   const [salvando, iniciar] = useTransition();
 
   const nomeDe = useMemo(() => new Map(membros.map((m) => [m.id, m.nome])), [membros]);
+  const dispPorId = useMemo(() => new Map(membros.map((m) => [m.id, m.dias_disponiveis])), [membros]);
   const jaEscalados = useMemo(() => {
     const mapa = new Map<string, string[]>();
     for (const d of dias) mapa.set(d.data, [...(mapa.get(d.data) ?? []), ...(d.pessoas ?? []).map((p) => p.membro_id)]);
@@ -75,6 +76,7 @@ export function EscalaAutomatica({
         membros: membros.map((m) => m.id),
         porDia: (d) => porDiaSemana[new Date(`${d}T12:00:00Z`).getUTCDay()] ?? 1,
         jaEscalados,
+        disponivel: (id, data) => podeNoDia(dispPorId.get(id), data),
       }),
     );
   };
@@ -105,7 +107,7 @@ export function EscalaAutomatica({
             <Shuffle size={17} className="text-indigo-700" /> Escala automática
           </h3>
           <p className="text-xs text-slate-500">
-            Sorteia a equipe de forma equilibrada e sem repetir a pessoa em dias seguidos. Só completa o que falta.
+            Sorteia a equipe de forma equilibrada, só nos dias em que cada um pode, e sem repetir a pessoa em dias seguidos. Só completa o que falta.
           </p>
         </div>
         <button type="button" onClick={fechar} className="rounded p-1 text-slate-400 hover:bg-white" aria-label="Fechar">

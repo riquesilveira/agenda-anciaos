@@ -190,6 +190,8 @@ export interface MembroDepartamento {
   lembretes_ativos_em: string | null;
   /** Foto enviada pelo líder (Storage "fotos"/membros/<id>.jpg). */
   foto_url: string | null;
+  /** Dias da semana em que pode servir (0 = domingo … 6 = sábado); null = qualquer dia. */
+  dias_disponiveis?: number[] | null;
 }
 
 /** Pessoa escalada num dia, com a função dela. */

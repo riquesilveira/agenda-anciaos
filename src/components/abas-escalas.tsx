@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mic } from "lucide-react";
 import { IconeDepartamento } from "@/components/icone-departamento";
+import { RolarParaAtivo } from "@/components/rolar-para-ativo";
 import type { Departamento } from "@/lib/tipos";
 
 /**
@@ -42,7 +43,9 @@ export function AbasEscalas({
     }`;
   return (
     <div className="flex items-stretch gap-2">
+      <RolarParaAtivo seletor={`nav[aria-label="Escalas"][data-ativa="${ativa}"]`} />
       <nav
+        data-ativa={ativa}
         className="-mx-4 flex min-w-0 flex-1 snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
         aria-label="Escalas"
       >
