@@ -132,7 +132,7 @@ export function modeloPadrao(departamentos: { id: string; nome: string }[]): Eta
     ["culto", "Adoração Infantil", "10:30", dep("Ministério da Criança")],
     ["culto", "Provai e vede", "10:40", dep("Mordomia")],
     ["culto", "Dízimos e ofertas", "10:45", dep("Mordomia")],
-    ["culto", "Hinos do culto (2)", "10:50", dep("Música")],
+    ["culto", "Hinos do culto", "10:50", dep("Música")],
     ["culto", "Mensagem musical", "11:00", dep("Música")],
     ["culto", "Pregação", "11:05", { tipo: "pregacao" }],
     ["culto", "Mensagem musical", "11:45", dep("Música")],
