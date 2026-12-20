@@ -185,12 +185,22 @@ export function fotosDosMembros(
   const porZap = new Map(comFoto.filter((p) => normalizarWhatsapp(p.whatsapp)).map((p) => [normalizarWhatsapp(p.whatsapp)!, p.foto_url!]));
   const chave = (n: string) => n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const nomes = new Map<string, string[]>();
-  for (const p of comFoto) nomes.set(chave(p.nome), [...(nomes.get(chave(p.nome)) ?? []), p.foto_url!]);
+  const primeiros = new Map<string, string[]>();
+  const primeiro = (n: string) => chave(n).split(/\s+/)[0];
+  for (const p of comFoto) {
+    nomes.set(chave(p.nome), [...(nomes.get(chave(p.nome)) ?? []), p.foto_url!]);
+    primeiros.set(primeiro(p.nome), [...(primeiros.get(primeiro(p.nome)) ?? []), p.foto_url!]);
+  }
   const saida = new Map<string, string>();
   for (const m of membros) {
     const zap = normalizarWhatsapp(m.whatsapp);
     const porNome = nomes.get(chave(m.nome));
-    const foto = (zap && porZap.get(zap)) || (porNome?.length === 1 ? porNome[0] : undefined);
+    // Equipe cadastrada só com o primeiro nome ("Raul"): vale se só uma conta com foto tem esse primeiro nome.
+    const soPrimeiro = chave(m.nome).split(/\s+/).length === 1 ? primeiros.get(chave(m.nome)) : undefined;
+    const foto =
+      (zap && porZap.get(zap)) ||
+      (porNome?.length === 1 ? porNome[0] : undefined) ||
+      (soPrimeiro?.length === 1 ? soPrimeiro[0] : undefined);
     if (foto) saida.set(m.id, foto);
   }
   return saida;

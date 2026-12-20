@@ -136,6 +136,8 @@ it("foto do associado vem da conta da pessoa", () => {
     { nome: "Ana", whatsapp: null, foto_url: "a2.jpg" },
     { nome: "José", whatsapp: null, foto_url: "j.jpg" },
     { nome: "Sem Foto", whatsapp: "43 98888-0000", foto_url: null },
+    { nome: "RAUL YAN SOUZA", whatsapp: null, foto_url: "r.jpg" },
+    { nome: "Ana Lima", whatsapp: null, foto_url: "al.jpg" },
   ];
   const fotos = fotosDosMembros(
     [
@@ -143,10 +145,11 @@ it("foto do associado vem da conta da pessoa", () => {
       { id: "2", nome: "Ana", whatsapp: null }, // nome repetido: não arrisca
       { id: "3", nome: "jose", whatsapp: null }, // nome sem acento/maiúscula
       { id: "4", nome: "Sem Foto", whatsapp: "43988880000" },
+      { id: "5", nome: "Raul", whatsapp: null }, // só o primeiro nome, uma conta com ele
     ],
     perfis,
   );
-  expect(Object.fromEntries(fotos)).toEqual({ "1": "h.jpg", "3": "j.jpg" });
+  expect(Object.fromEntries(fotos)).toEqual({ "1": "h.jpg", "3": "j.jpg", "5": "r.jpg" });
 });
 
 describe("contasDosAssociados", () => {
