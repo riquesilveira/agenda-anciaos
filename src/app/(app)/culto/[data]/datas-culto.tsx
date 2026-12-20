@@ -6,7 +6,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cultoDaData } from "@/lib/culto";
 import { maiuscula, nomeDoMes } from "@/lib/datas";
 
-const MES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /**
  * Topo da aba Culto (celular): o mês com setas para trocar e, embaixo, os
@@ -86,9 +85,6 @@ export function DatasCulto({
                 {marca ?? cultoDaData(d)?.curto}
               </span>
               <span className="text-lg leading-6 font-bold">{Number(d.slice(8))}</span>
-              <span className={`text-[11px] ${ativo ? "text-indigo-100" : "text-slate-500"}`}>
-                {MES_CURTO[Number(d.slice(5, 7)) - 1]}
-              </span>
               {temEscala.has(d) && (
                 <span className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full ${ativo ? "bg-white" : "bg-indigo-500"}`} />
               )}
