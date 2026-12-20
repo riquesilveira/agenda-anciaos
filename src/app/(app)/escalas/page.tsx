@@ -55,7 +55,6 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   const cultos = cultosComEspeciais(mes, escala);
   const lideranca = ehLideranca(perfil);
 
-  const definidos = cultos.filter((c) => porChave.get(`${c.data}|${c.culto}`)?.pregador_nome).length;
 
   const abas = (
     <AbasEscalas
@@ -110,9 +109,6 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   });
   const resumo = (
     <div className="space-y-2 text-sm">
-      <p>
-        <b>{definidos}</b> de <b>{cultos.length}</b> cultos com pregador definido
-      </p>
       <CompartilharImagem
         titulo="Escala de pregação"
         mes={maiuscula(nomeDoMes(mes))}
