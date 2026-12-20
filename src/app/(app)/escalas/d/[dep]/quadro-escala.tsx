@@ -235,10 +235,6 @@ export function QuadroEscala({
               <p className="text-xs text-slate-500">
                 {modo === "lateral" ? (
                   "Arraste um nome até o dia do calendário."
-                ) : aberto ? (
-                  <>
-                    Escalando para <b>{dataLonga(aberto)}</b>.
-                  </>
                 ) : (
                   "Toque num dia do calendário para escalar."
                 )}
@@ -290,27 +286,6 @@ export function QuadroEscala({
                     <span className="block truncate font-medium text-slate-800">{m.nome}</span>
                     {resumoDias(m.dias_disponiveis) && <span className="block text-[11px] text-slate-500">{resumoDias(m.dias_disponiveis)}</span>}
                   </span>
-                  {aberto &&
-                    (pessoasDoDia(aberto).some((x) => x.membro_id === m.id) ? (
-                      <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700">✓ No dia</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => escalar(aberto, m.id)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white active:scale-95"
-                      >
-                        <Plus size={13} /> Escalar
-                      </button>
-                    ))}
-                  <a
-                    href={linkWhatsapp(m.whatsapp, mensagemLinkLembretes(m.nome, departamento.nome, `${urlBase}/m/${m.token}`))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Link de lembretes de ${m.nome}`}
-                    className={`rounded-lg p-2 ${m.lembretes_ativos_em ? "text-emerald-600" : "text-slate-400"}`}
-                  >
-                    {m.lembretes_ativos_em ? <Bell size={16} fill="currentColor" /> : <BellPlus size={16} />}
-                  </a>
                   <button type="button" onClick={() => setEditandoMembro(m.id)} aria-label={`Editar ${m.nome}`} className="rounded-lg p-2 text-slate-400">
                     <Pencil size={16} />
                   </button>
@@ -371,7 +346,7 @@ export function QuadroEscala({
               )}
               {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
             </ul>
-            {membros.length > 0 && (
+            {modo === "lateral" && membros.length > 0 && (
               <p className="text-[11px] leading-snug text-slate-500">
                 <BellPlus size={12} className="inline" /> envia ao associado o link para receber lembretes automáticos.{" "}
                 <Bell size={12} className="inline text-emerald-600" fill="currentColor" /> = já ativou.
