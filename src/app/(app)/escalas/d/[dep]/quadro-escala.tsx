@@ -564,6 +564,9 @@ export function QuadroEscala({
                   </div>
                 </>
               )}
+              {/* Celular (janela) de quem escala: só a equipe e o Confirmar; quem só vê continua vendo a lista. */}
+              {!(folha && podeEditar) && (
+                <>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   {!folha && <h2 className="font-semibold">{maiuscula(dataLonga(aberto))}</h2>}
@@ -746,9 +749,12 @@ export function QuadroEscala({
                 )}
               </ul>
 
+                </>
+              )}
+
               {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
               {podeEditar && membros.length > 0 && (
-                <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
                   <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
                     Quem vai? <span className="font-normal normal-case">Toque para escalar ou tirar</span>
                   </p>
@@ -775,6 +781,11 @@ export function QuadroEscala({
                     })}
                   </div>
                 </div>
+              )}
+              {folha && podeEditar && (
+                <button type="button" onClick={() => setAberto(null)} className="botao sticky bottom-0 w-full py-3 text-base">
+                  <Check size={18} /> Confirmar
+                </button>
               )}
             </section>
           )}
