@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Bell, BellPlus, Check, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Bell, BellPlus, Check, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
@@ -186,8 +186,40 @@ export function QuadroEscala({
   function abrirDia(data: string) {
     setAberto(data);
     setFila(null);
-    setTimeout(() => document.getElementById("painel-dia")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    setTrocando(null);
   }
+
+  // Celular: o dia abre numa janela por baixo; a barra de navegação some enquanto ela está aberta.
+  const [celular, setCelular] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const ver = () => setCelular(mq.matches);
+    ver();
+    mq.addEventListener("change", ver);
+    return () => mq.removeEventListener("change", ver);
+  }, []);
+  const folha = celular && aberto !== null;
+  useEffect(() => {
+    if (!folha) return;
+    document.body.setAttribute("data-folha-aberta", "");
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.removeAttribute("data-folha-aberta");
+      document.body.style.overflow = "";
+    };
+  }, [folha]);
+
+  // Setas da janela: dia anterior/seguinte do mês que já tem escala ou é dia de culto (qua, sáb, dom).
+  const diasNavegaveis = useMemo(() => {
+    const set = new Set(dias.filter((d) => d.data.startsWith(mes)).map((d) => d.data));
+    for (const d of grade) if (d.startsWith(mes) && [0, 3, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) set.add(d);
+    return [...set].sort();
+  }, [dias, grade, mes]);
+  const vizinho = (passo: -1 | 1) => {
+    if (!aberto) return null;
+    const lista = passo === 1 ? diasNavegaveis.filter((d) => d > aberto) : diasNavegaveis.filter((d) => d < aberto).reverse();
+    return lista[0] ?? null;
+  };
 
   // "lateral": computador (nomes para arrastar). "lista": celular, um por linha,
   // com Escalar (no dia aberto), lembrete, editar e remover.
@@ -491,11 +523,50 @@ export function QuadroEscala({
       </Moldura>
 
       {/* ----- Dia aberto ----- */}
+          {folha && (
+            <button type="button" aria-label="Fechar" className="fixed inset-0 z-40 bg-slate-900/40" onClick={() => setAberto(null)} />
+          )}
           {aberto && (
-            <section id="painel-dia" className="cartao scroll-mt-20 space-y-3">
+            <section
+              id="painel-dia"
+              className={
+                folha
+                  ? "fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
+                  : "cartao scroll-mt-20 space-y-3"
+              }
+            >
+              {folha && (
+                <>
+                  <div className="mx-auto h-1.5 w-10 rounded-full bg-slate-200" />
+                  <div className="sticky -top-2 z-10 -mx-4 flex items-center gap-1 border-b border-slate-100 bg-white px-2 py-2">
+                    <button
+                      type="button"
+                      aria-label="Dia anterior"
+                      disabled={!vizinho(-1)}
+                      onClick={() => vizinho(-1) && abrirDia(vizinho(-1)!)}
+                      className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
+                    >
+                      <ChevronLeft size={22} />
+                    </button>
+                    <h2 className="min-w-0 flex-1 truncate text-center font-semibold">{maiuscula(dataLonga(aberto))}</h2>
+                    <button
+                      type="button"
+                      aria-label="Próximo dia"
+                      disabled={!vizinho(1)}
+                      onClick={() => vizinho(1) && abrirDia(vizinho(1)!)}
+                      className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
+                    >
+                      <ChevronRight size={22} />
+                    </button>
+                    <button type="button" aria-label="Fechar" onClick={() => setAberto(null)} className="rounded-lg p-2 text-slate-400 active:bg-slate-100">
+                      <X size={20} />
+                    </button>
+                  </div>
+                </>
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-semibold">{maiuscula(dataLonga(aberto))}</h2>
+                  {!folha && <h2 className="font-semibold">{maiuscula(dataLonga(aberto))}</h2>}
                   {diasAbertos.map((d) => (
                     <p key={d.id} className="text-xs text-slate-500">
                       {d.titulo || "Escala"}
@@ -675,34 +746,36 @@ export function QuadroEscala({
                 )}
               </ul>
 
-              {/* Escalar tocando no nome (no celular não dá para arrastar). */}
-              {podeEditar && (() => {
-                const livres = membros.filter((m) => !pessoasDoDia(aberto).some((p) => p.membro_id === m.id));
-                if (!membros.length) return null;
-                return (
-                  <div className="hidden space-y-2 border-t border-slate-100 pt-3 lg:block">
-                    <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Adicionar à escala</p>
-                    {livres.length ? (
-                      <div className="flex flex-wrap gap-2">
-                        {livres.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => escalar(aberto, m.id)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pr-3 pl-1 text-sm text-slate-700 shadow-xs transition hover:border-indigo-300 hover:bg-indigo-50 active:scale-95"
-                          >
-                            <Avatar nome={m.nome} foto={m.foto_url} tamanho={24} />
-                            {m.nome}
-                            <Plus size={14} className="text-indigo-600" />
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-400">Toda a equipe já está neste dia.</p>
-                    )}
+              {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
+              {podeEditar && membros.length > 0 && (
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    Quem vai? <span className="font-normal normal-case">Toque para escalar ou tirar</span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    {membros.map((m) => {
+                      const ja = pessoasDoDia(aberto).find((p) => p.membro_id === m.id);
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={Boolean(ja)}
+                          onClick={() => (ja ? tirar(ja.id) : escalar(aberto, m.id))}
+                          className={`flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-2.5 pl-1.5 text-left text-sm transition active:scale-[0.97] sm:rounded-full ${
+                            ja
+                              ? "border-indigo-600 bg-indigo-600 text-white"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
+                          }`}
+                        >
+                          <Avatar nome={m.nome} foto={m.foto_url} tamanho={28} />
+                          <span className="min-w-0 flex-1 truncate font-medium">{m.nome}</span>
+                          {ja ? <Check size={16} className="shrink-0" /> : <Plus size={16} className="shrink-0 text-indigo-600" />}
+                        </button>
+                      );
+                    })}
                   </div>
-                );
-              })()}
+                </div>
+              )}
             </section>
           )}
 
