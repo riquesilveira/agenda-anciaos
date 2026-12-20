@@ -73,14 +73,16 @@ export function GradeEscala({
               className={`flex min-h-[4.5rem] flex-col gap-1 border-r border-b p-1 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
                 semana
                   ? // A linha da grade some (fica com o fundo da cor) e o contorno da cor encosta no vizinho: sem espaço branco.
-                    `border-transparent ${corDoRodizio(semana, semana.indice).fundo} ring-1 ring-inset ${corDoRodizio(semana, semana.indice).borda}`
+                    `border-slate-200/80 sm:border-transparent ${corDoRodizio(semana, semana.indice).fundo} sm:ring-1 sm:ring-inset ${corDoRodizio(semana, semana.indice).borda}`
                   : "border-slate-200/80"
               } ${clicavel ? `cursor-pointer transition ${semana ? "" : "hover:bg-slate-50"}` : ""} ${
                 d < hoje && doDia.length ? "opacity-60" : ""
               }`}
             >
-              <span className="self-center sm:mb-1 sm:self-start">
+              <span className="flex items-center gap-1 self-center sm:mb-1 sm:self-start">
                 <NumeroDia dia={d} hoje={hoje} foraDoMes={foraDoMes} />
+                {/* Celular: bolinha da cor do ancião da semana ao lado do número (no computador é o contorno). */}
+                {semana && <span className={`h-1.5 w-1.5 shrink-0 rounded-full sm:hidden ${corDoRodizio(semana, semana.indice).ponto}`} />}
               </span>
               {doDia.map(({ c, e }) => {
                 // Com rodízio, a cor da semana já diz de quem é: sem a bolinha do responsável.
