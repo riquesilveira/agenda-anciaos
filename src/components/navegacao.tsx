@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Building2, CalendarDays, Church, ClipboardList } from "lucide-react";
 
 const LINKS = [
-  { href: "/", rotulo: "Calendário", curto: "Calendário", icone: CalendarDays },
+  { href: "/", rotulo: "Programações", curto: "Programações", icone: CalendarDays },
   { href: "/escalas", rotulo: "Escalas", curto: "Escalas", icone: ClipboardList },
   { href: "/culto", rotulo: "Culto", curto: "Culto", icone: Church },
   { href: "/departamentos", rotulo: "Igreja", curto: "Igreja", icone: Building2 },
@@ -14,7 +14,7 @@ const LINKS = [
 /** "Igreja" (gestão: link de entrada, acessos, departamentos) só para anciãos/pastor. `escalas`: para onde a aba Escalas leva. */
 const links = (gestao?: boolean) => (gestao ? LINKS : LINKS.filter((l) => l.href !== "/departamentos"));
 
-/** Evento, nova programação e "Minhas" contam como "Calendário". */
+/** Evento, nova programação e "Minhas" contam como "Programações". */
 function estaAtivo(caminho: string, href: string) {
   if (href === "/") return caminho === "/" || caminho.startsWith("/programacoes") || caminho.startsWith("/minhas");
   return caminho === href || caminho.startsWith(`${href}/`);
