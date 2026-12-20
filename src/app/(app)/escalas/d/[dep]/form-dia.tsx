@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import type { EscalaDia } from "@/lib/tipos";
 import { salvarDiaEscala, type EstadoDiaEscala } from "../../../acoes";
+import { CampoData } from "@/components/campo-data";
 
 /** "+ Novo dia" (ou o lápis de editar): data, horário, título e observação. */
 export function FormDia({
@@ -54,7 +55,7 @@ export function FormDia({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="rotulo">Data *</label>
-          <input className="campo" type="date" name="data" required defaultValue={dia?.data ?? `${mesPadrao}-01`} />
+          <CampoData name="data" required defaultValue={dia?.data ?? `${mesPadrao}-01`} semIcone />
         </div>
         <div>
           <label className="rotulo">Horário</label>
