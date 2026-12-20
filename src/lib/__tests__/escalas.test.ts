@@ -132,6 +132,7 @@ it("mensagem padrão do líder", () => {
 it("foto do associado vem da conta da pessoa", () => {
   const perfis = [
     { nome: "Henrique Silva", whatsapp: "(43) 99999-0000", foto_url: "h.jpg" },
+    { nome: "Dono do Número", whatsapp: "43 99999-1111", foto_url: "dono.jpg" },
     { nome: "Ana", whatsapp: null, foto_url: "a.jpg" },
     { nome: "Ana", whatsapp: null, foto_url: "a2.jpg" },
     { nome: "José", whatsapp: null, foto_url: "j.jpg" },
@@ -146,6 +147,8 @@ it("foto do associado vem da conta da pessoa", () => {
       { id: "3", nome: "jose", whatsapp: null }, // nome sem acento/maiúscula
       { id: "4", nome: "Sem Foto", whatsapp: "43988880000" },
       { id: "5", nome: "Raul", whatsapp: null }, // só o primeiro nome, uma conta com ele
+      { id: "6", nome: "Carol", whatsapp: "43 99999-1111" }, // mesmo número em duas pessoas:
+      { id: "7", nome: "Bia", whatsapp: "43999991111" }, //   não pega a foto do dono do número
     ],
     perfis,
   );

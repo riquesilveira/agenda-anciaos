@@ -191,9 +191,17 @@ export function fotosDosMembros(
     nomes.set(chave(p.nome), [...(nomes.get(chave(p.nome)) ?? []), p.foto_url!]);
     primeiros.set(primeiro(p.nome), [...(primeiros.get(primeiro(p.nome)) ?? []), p.foto_url!]);
   }
+  // Número repetido em mais de uma pessoa da equipe (ex: o líder pôs o próprio WhatsApp em vários)
+  // não identifica ninguém: aí a foto só vem pelo nome.
+  const usosDoZap = new Map<string, number>();
+  for (const m of membros) {
+    const z = normalizarWhatsapp(m.whatsapp);
+    if (z) usosDoZap.set(z, (usosDoZap.get(z) ?? 0) + 1);
+  }
   const saida = new Map<string, string>();
   for (const m of membros) {
-    const zap = normalizarWhatsapp(m.whatsapp);
+    const z = normalizarWhatsapp(m.whatsapp);
+    const zap = z && usosDoZap.get(z) === 1 ? z : null;
     const porNome = nomes.get(chave(m.nome));
     // Equipe cadastrada só com o primeiro nome ("Raul"): vale se só uma conta com foto tem esse primeiro nome.
     const soPrimeiro = chave(m.nome).split(/\s+/).length === 1 ? primeiros.get(chave(m.nome)) : undefined;
