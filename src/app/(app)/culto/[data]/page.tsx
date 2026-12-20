@@ -46,11 +46,14 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   // Pills: alguns sábados antes e depois do escolhido; o ponto indica alguém já escalado.
   const hoje = hojeISO();
   const proximoData = proximoCulto(hoje);
-  const sabados = Array.from({ length: 17 }, (_, k) => somarDias(data, 7 * (k - 6))).filter((d) => d >= PRIMEIRO_SABADO);
-  // Um intervalo cobre o mês (calendário do computador) e as pills (celular).
   const mes = data.slice(0, 7);
-  const de = [sabados[0], `${mes}-01`].sort()[0];
-  const ate = [sabados[sabados.length - 1], ultimoDiaDoMes(mes)].sort()[1];
+  // Sábados do mês do culto escolhido (pills do celular).
+  const sabados = Array.from({ length: 5 }, (_, k) => somarDias(primeiroSabado(mes), 7 * k)).filter(
+    (d) => d.startsWith(mes) && d >= PRIMEIRO_SABADO,
+  );
+  // Um intervalo cobre o mês (calendário do computador) e as pills (celular).
+  const de = `${mes}-01`;
+  const ate = ultimoDiaDoMes(mes);
   const [{ data: diasJanela }, { data: pregJanela }] = await Promise.all([
     supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
     supabase
@@ -109,6 +112,9 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       <div className="lg:hidden">
         <DatasCulto
           sabados={sabados}
+          mes={mes}
+          anterior={vizinho(-1) >= PRIMEIRO_SABADO.slice(0, 7) ? primeiroSabado(vizinho(-1)) : null}
+          posterior={primeiroSabado(vizinho(1))}
           selecionado={data}
           proximo={{ data: proximoData, hoje: proximoData === hoje }}
           comEscala={comEscala}
