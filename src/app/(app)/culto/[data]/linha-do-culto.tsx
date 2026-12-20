@@ -64,8 +64,7 @@ export function LinhaDoCulto({ etapas, ehHoje = false }: { etapas: EtapaMontada[
         return (
           <section key={parte}>
             <div className="flex items-center border-y border-slate-100 bg-slate-50/80 first:border-t-0">
-              <span className="w-14 shrink-0" />
-              <h2 className="py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{PARTES[parte]}</h2>
+              <h2 className="px-3 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{PARTES[parte]}</h2>
             </div>
             <ol>
               {lista.map(({ e, ini, fim }) => {
