@@ -99,6 +99,12 @@ export async function departamentosComEquipe(supabase: SupabaseClient): Promise<
   return new Set((data ?? []).map((x) => x.departamento_id as string));
 }
 
+/** Departamentos que já criaram escala (algum dia marcado). */
+export async function departamentosComEscala(supabase: SupabaseClient): Promise<Set<string>> {
+  const { data } = await supabase.from("escala_dias").select("departamento_id");
+  return new Set((data ?? []).map((x) => x.departamento_id as string));
+}
+
 /** Ministérios que a pessoa marcou (membros). RLS: cada um vê os próprios. */
 export async function meusMinisterios(supabase: SupabaseClient, perfilId: string): Promise<Set<string>> {
   const { data } = await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfilId);

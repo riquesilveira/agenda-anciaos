@@ -62,7 +62,7 @@ export function DatasCulto({
           <ChevronRight size={22} />
         </Link>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto scroll-smooth px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         {sabados.map((d) => {
           const ativo = d === selecionado;
           const marca = d === proximo.data ? (proximo.hoje ? "Hoje" : "Próximo") : null;
@@ -73,7 +73,7 @@ export function DatasCulto({
               href={`/culto/${d}`}
               scroll={false}
               aria-current={ativo ? "date" : undefined}
-              className={`relative flex shrink-0 flex-col items-center rounded-lg border px-3.5 py-2 transition ${
+              className={`relative flex shrink-0 snap-center flex-col items-center rounded-lg border px-3.5 py-2 transition ${
                 ativo
                   ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
                   : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"

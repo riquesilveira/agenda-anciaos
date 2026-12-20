@@ -8,7 +8,7 @@ import { NovoPregadorRapido } from "@/components/novo-pregador-rapido";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes, Moldura, TituloLateral } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarEscala, listarPerfis, escalasVisiveis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
+import { departamentosComEscala, listarDepartamentos, listarEscala, listarPerfis, escalasVisiveis, meusMinisterios, nomeDaIgreja, obterRodizio, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca } from "@/lib/permissoes";
@@ -29,7 +29,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   if (!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))) {
     const [deps, equipes, meus] = await Promise.all([
       listarDepartamentos(supabase),
-      departamentosComEquipe(supabase),
+      departamentosComEscala(supabase),
       perfil.papel === "membro" ? meusMinisterios(supabase, perfil.id) : Promise.resolve(new Set<string>()),
     ]);
     const destino =
@@ -41,12 +41,12 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   }
   const hoje = hojeISO();
   const mes = mesPermitido(/^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7));
-  const [escala, igreja, perfis, departamentos, comEquipe, rodizio] = await Promise.all([
+  const [escala, igreja, perfis, departamentos, comEscala, rodizio] = await Promise.all([
     listarEscala(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     nomeDaIgreja(supabase),
     listarPerfis(supabase),
     listarDepartamentos(supabase),
-    departamentosComEquipe(supabase),
+    departamentosComEscala(supabase),
     obterRodizio(supabase),
   ]);
   const ancionato = perfis.filter((x) => ehLideranca(x));
@@ -61,7 +61,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
     <AbasEscalas
       ativa="pregacao"
       departamentos={departamentos}
-      comEquipe={comEquipe}
+      comEscala={comEscala}
       editaveis={new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id))}
       podeAbrirOutros={lideranca}
       meus={await escalasVisiveis(supabase, perfil)}

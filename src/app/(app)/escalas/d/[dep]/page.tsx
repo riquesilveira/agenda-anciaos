@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes } from "@/components/moldura";
-import { departamentosComEquipe, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
+import { departamentosComEscala, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
@@ -24,9 +24,9 @@ export default async function EscalaDepartamento({
   const hoje = hojeISO();
   const mes = mesPermitido(/^\d{4}-\d{2}$/.test(mesParam ?? "") ? mesParam! : hoje.slice(0, 7));
 
-  const [departamentos, comEquipe, igreja] = await Promise.all([
+  const [departamentos, comEscala, igreja] = await Promise.all([
     listarDepartamentos(supabase),
-    departamentosComEquipe(supabase),
+    departamentosComEscala(supabase),
     nomeDaIgreja(supabase),
   ]);
   const departamento = departamentos.find((d) => d.id === dep);
@@ -57,7 +57,7 @@ export default async function EscalaDepartamento({
     <AbasEscalas
       ativa={dep}
       departamentos={departamentos}
-      comEquipe={comEquipe}
+      comEscala={comEscala}
       editaveis={editaveis}
       podeAbrirOutros={ehLideranca(perfil)}
       semPregacao={!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))}

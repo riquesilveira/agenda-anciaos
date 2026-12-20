@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mic, Plus } from "lucide-react";
+import { Mic } from "lucide-react";
 import { IconeDepartamento } from "@/components/icone-departamento";
 import type { Departamento } from "@/lib/tipos";
 
@@ -10,7 +10,7 @@ import type { Departamento } from "@/lib/tipos";
 export function AbasEscalas({
   ativa,
   departamentos,
-  comEquipe,
+  comEscala,
   editaveis,
   podeAbrirOutros,
   meus,
@@ -18,7 +18,7 @@ export function AbasEscalas({
 }: {
   ativa: string; // "pregacao" ou id do departamento
   departamentos: Departamento[];
-  comEquipe: Set<string>;
+  comEscala: Set<string>;
   editaveis: Set<string>;
   /** Anciãos/pastor: menu para começar a escala de qualquer departamento. */
   podeAbrirOutros: boolean;
@@ -31,18 +31,17 @@ export function AbasEscalas({
   const visiveis = (
     meus
       ? departamentos.filter((d) => meus.has(d.id) || d.id === ativa)
-      : departamentos.filter((d) => comEquipe.has(d.id) || editaveis.has(d.id) || d.id === ativa)
+      : departamentos.filter((d) => comEscala.has(d.id) || editaveis.has(d.id) || d.id === ativa)
   ).sort((a, b) => Number(editaveis.has(b.id)) - Number(editaveis.has(a.id)));
   const dele = !podeAbrirOutros && editaveis.size > 0; // líder: o próprio departamento primeiro, marcado "seu"
-  const outros = departamentos.filter((d) => !visiveis.includes(d) && (!meus || comEquipe.has(d.id)));
   const classe = (on: boolean) =>
-    `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
+    `flex shrink-0 snap-start items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
       on ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-100"
     }`;
   return (
     <div className="flex items-stretch gap-2">
       <nav
-        className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+        className="flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
         aria-label="Escalas"
       >
         {visiveis
@@ -83,30 +82,6 @@ export function AbasEscalas({
             </Link>
           ))}
       </nav>
-      {/* Fora da área que rola: senão a lista aberta fica cortada/escondida */}
-      {podeAbrirOutros && outros.length > 0 && (
-        <details className="relative shrink-0">
-          <summary className="flex h-full cursor-pointer list-none items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm whitespace-nowrap text-indigo-700 shadow-sm hover:bg-indigo-50">
-            <Plus size={15} /> <span className="hidden sm:inline">{meus ? "Outros ministérios" : "Outro departamento"}</span>
-            <span className="sm:hidden">Outro</span>
-          </summary>
-          <ul className="absolute right-0 z-30 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-            {outros.map((d) => (
-              <li key={d.id}>
-                <Link
-                  href={`/escalas/d/${d.id}`}
-                  className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                >
-                  <span className="mr-2 inline-flex align-[-2px] text-slate-500">
-                    <IconeDepartamento nome={d.nome} sigla={d.sigla} />
-                  </span>
-                  {d.nome}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }
