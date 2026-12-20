@@ -817,7 +817,7 @@ export async function salvarEscalaSorteada(
   plano: { data: string; membros: string[] }[],
 ): Promise<{ erro?: string; escalados?: number }> {
   let escalados = 0;
-  for (const { data, membros } of plano.slice(0, 120)) {
+  for (const { data, membros } of plano.slice(0, 200)) {
     for (const membroId of [...new Set(membros)].slice(0, 10)) {
       const r = await escalarNaData(departamentoId, data, membroId);
       if (r.erro && !escalados) return { erro: r.erro };

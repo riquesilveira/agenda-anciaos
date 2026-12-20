@@ -58,7 +58,7 @@ export function datasDoMes(mes: string, diasDaSemana: number[], desde: string): 
 }
 
 /** Até quantos meses a escala automática sorteia de uma vez. */
-export const MESES_AUTOMATICA = 3;
+export const MESES_AUTOMATICA = 6;
 
 /** O mês e os seguintes: mesesSeguintes("2027-11", 3) = ["2027-11", "2027-12", "2028-01"]. */
 export function mesesSeguintes(mes: string, quantos: number): string[] {

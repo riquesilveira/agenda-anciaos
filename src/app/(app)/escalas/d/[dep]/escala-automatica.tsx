@@ -114,29 +114,28 @@ export function EscalaAutomatica({
       </div>
 
       <div>
-        <span className="rotulo">Quantos meses</span>
-        <div className="flex flex-wrap gap-1.5">
+        <label className="rotulo" htmlFor="quantos-meses">
+          Quantos meses
+        </label>
+        <select
+          id="quantos-meses"
+          className="campo"
+          value={quantosMeses}
+          onChange={(e) => {
+            setPlano(null);
+            setQuantosMeses(Number(e.target.value));
+          }}
+        >
           {Array.from({ length: MESES_AUTOMATICA }, (_, i) => i + 1).map((n) => {
-            const on = quantosMeses === n;
+            const nome = (m: string) => maiuscula(nomeDoMes(m).split(" de ")[0]);
             const ate = mesesSeguintes(mes, n).at(-1)!;
             return (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setPlano(null);
-                  setQuantosMeses(n);
-                }}
-                className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${
-                  on ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200"
-                }`}
-              >
-                {n === 1 ? maiuscula(nomeDoMes(mes).split(" de ")[0]) : `Até ${nomeDoMes(ate).split(" de ")[0]}`}
-              </button>
+              <option key={n} value={n}>
+                {n === 1 ? `1 mês (${nome(mes)})` : `${n} meses (${nome(mes)} a ${nome(ate)})`}
+              </option>
             );
           })}
-        </div>
+        </select>
       </div>
 
       <div>
