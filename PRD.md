@@ -241,3 +241,11 @@ toma o lugar do culto fixo sem pregador do mesmo dia (quarta e domingo sempre;
 sábado só se for de manhã ou sem horário). Se o ancionato já cadastrou um
 pregador naquele culto, os dois aparecem. O nome também vai para a etapa
 Pregação da linha do culto.
+
+### Provai e Vede
+O vídeo oficial de cada sábado vem do canal do YouTube "Provai e Vede | Oficial"
+(página de vídeos e feed RSS), lido uma vez por dia pelo `/api/cron/tick` e
+guardado em `provai_e_vede` (um por sábado; versões em Libras ficam de fora).
+Na aba Culto, a etapa "Provai e vede" mostra a capa, o título e o link para o
+YouTube, para a sonoplastia. O site downloads.adventistas.org bloqueia acesso
+automático (desafio da Cloudflare), por isso a fonte é o YouTube.

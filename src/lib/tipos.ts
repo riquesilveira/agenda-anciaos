@@ -240,3 +240,11 @@ export interface PerfilIgreja {
   perfil_id: string;
   igreja_id: string;
 }
+
+/** Vídeo oficial do Provai e Vede de um sábado (tabela provai_e_vede). */
+export interface ProvaiEVede {
+  data: string; // yyyy-MM-dd
+  video_id: string;
+  titulo: string;
+  atualizado_em: string;
+}

@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { EtapaMontada } from "@/lib/culto";
+import { ExternalLink } from "lucide-react";
 import { horaCurta } from "@/lib/datas";
+import { capaProvai, linkProvai } from "@/lib/provai";
+import type { ProvaiEVede } from "@/lib/tipos";
 
 const PARTES = { escola: "Escola Sabatina", culto: "Culto" } as const;
 
@@ -37,7 +40,23 @@ function agoraBrasilia() {
 }
 
 /** Linha do tempo do culto no estilo de agenda de calendário; tocar no bloco mostra quem participa. */
-export function LinhaDoCulto({ etapas, ehHoje = false }: { etapas: EtapaMontada[]; ehHoje?: boolean }) {
+const ehProvai = (titulo: string) =>
+  titulo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .includes("provai e vede");
+
+export function LinhaDoCulto({
+  etapas,
+  ehHoje = false,
+  provai = null,
+}: {
+  etapas: EtapaMontada[];
+  ehHoje?: boolean;
+  /** Vídeo oficial do Provai e Vede deste sábado (para a sonoplastia). */
+  provai?: Pick<ProvaiEVede, "video_id" | "titulo"> | null;
+}) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [agora, setAgora] = useState<number | null>(null);
 
@@ -117,6 +136,23 @@ export function LinhaDoCulto({ etapas, ehHoje = false }: { etapas: EtapaMontada[
                           )}
                         </span>
                       </button>
+                      {provai && ehProvai(e.titulo) && (
+                        <a
+                          href={linkProvai(provai.video_id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-1.5 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- capa servida pelo YouTube */}
+                          <img src={capaProvai(provai.video_id)} alt="" className="aspect-video w-28 shrink-0 rounded-md object-cover" loading="lazy" />
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 block text-sm leading-5 font-medium text-slate-900">{provai.titulo}</span>
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-emerald-700">
+                              Abrir no YouTube <ExternalLink size={12} />
+                            </span>
+                          </span>
+                        </a>
+                      )}
                     </div>
                     {pctAgora !== null && (
                       <span

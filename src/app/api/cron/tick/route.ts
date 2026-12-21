@@ -9,6 +9,7 @@ import { anciaoDaSemana } from "@/lib/rodizio";
 import type { RodizioSemana } from "@/lib/tipos";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { URL_SITE } from "@/lib/url";
+import { FEED_PROVAI, PAGINA_PROVAI, videosDaPagina, videosDoFeed } from "@/lib/provai";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,8 @@ const HORA = 18; // a partir das 18h (Brasília)
  *    está escalado no dia (app e e-mail);
  *  - sexta, a partir das 18h: lembrete da escala de sábado para os associados
  *    (app e e-mail; marca como avisados);
- *  - todo dia, a partir das 18h: os líderes recebem quem ainda falta avisar amanhã.
+ *  - todo dia, a partir das 18h: os líderes recebem quem ainda falta avisar amanhã;
+ *  - uma vez por dia: busca os vídeos novos do Provai e Vede no YouTube.
  * Chamadas repetidas não reenviam: o controle fica em execucoes_agendadas.
  */
 export async function GET() {
@@ -43,7 +45,10 @@ export async function GET() {
   const diaDaSemana = new Date(`${hoje}T12:00:00Z`).getUTCDay();
   const doDia = (diaDaSemana === 3 || diaDaSemana === 0) && hora >= 7 ? await lembreteDoDia(db, hoje) : null;
 
-  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados, doDia });
+  // Uma vez por dia (a partir das 6h): vídeos do Provai e Vede.
+  const provai = hora >= 6 ? await sincronizarProvai(db, hoje) : null;
+
+  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados, doDia, provai });
 
   const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA, dia: hoje });
   if (jaFoi) return NextResponse.json({ ok: true, jaExecutado: hoje });
@@ -388,4 +393,34 @@ async function avisarEscalados(db: ReturnType<typeof supabaseAdmin>, hoje: strin
       pendentes.map((p) => p.id),
     );
   return { avisados };
+}
+
+/** Busca os vídeos do Provai e Vede (página do canal e feed) e guarda um por sábado. Falhou: tenta no próximo tick. */
+async function sincronizarProvai(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
+  const TAREFA_PROVAI = "provai_e_vede";
+  const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA_PROVAI, dia: hoje });
+  if (jaFoi) return null;
+  const baixar = async (url: string) => {
+    const r = await fetch(url, { headers: { "Accept-Language": "pt-BR" }, signal: AbortSignal.timeout(15_000), cache: "no-store" });
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.text();
+  };
+  const [pagina, feed] = await Promise.allSettled([baixar(PAGINA_PROVAI), baixar(FEED_PROVAI)]);
+  const porData = new Map<string, { data: string; video_id: string; titulo: string }>();
+  // O feed vem por último e prevalece (é o formato mais estável).
+  if (pagina.status === "fulfilled") for (const v of videosDaPagina(pagina.value)) porData.set(v.data, v);
+  if (feed.status === "fulfilled") for (const v of videosDoFeed(feed.value)) porData.set(v.data, v);
+  if (!porData.size) {
+    console.error("Provai e Vede: nada lido", pagina.status === "rejected" ? pagina.reason : "", feed.status === "rejected" ? feed.reason : "");
+    await db.from("execucoes_agendadas").delete().eq("tarefa", TAREFA_PROVAI).eq("dia", hoje);
+    return { ok: false };
+  }
+  const linhas = [...porData.values()].map((v) => ({ ...v, atualizado_em: new Date().toISOString() }));
+  const { error } = await db.from("provai_e_vede").upsert(linhas, { onConflict: "data" });
+  if (error) {
+    console.error("Provai e Vede: falha ao gravar", error);
+    await db.from("execucoes_agendadas").delete().eq("tarefa", TAREFA_PROVAI).eq("dia", hoje);
+    return { ok: false };
+  }
+  return { ok: true, videos: linhas.length };
 }

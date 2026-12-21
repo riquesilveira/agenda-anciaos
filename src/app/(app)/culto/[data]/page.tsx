@@ -19,6 +19,7 @@ import { CabecalhoMes, Moldura } from "@/components/moldura";
 import { hojeISO } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { programacaoOcupaCulto } from "@/lib/pregacao";
+import type { ProvaiEVede } from "@/lib/tipos";
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
 import { GradeCulto } from "./grade-culto";
@@ -34,7 +35,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   const culto = cultoDaData(data);
   const { supabase, perfil } = await exigirPerfil();
 
-  const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }, { data: proprias }] = await Promise.all([
+  const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }, { data: proprias }, { data: provai }] = await Promise.all([
     listarDepartamentos(supabase),
     supabase.from("culto_modelos").select("itens").maybeSingle<{ itens: EtapaCulto[] }>(),
     supabase
@@ -56,6 +57,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .eq("pregador_proprio", true)
       .not("pregador_nome", "is", null)
       .returns<{ data: string; hora_inicio: string | null; titulo: string; pregador_nome: string }[]>(),
+    supabase.from("provai_e_vede").select("video_id, titulo").eq("data", data).maybeSingle<Pick<ProvaiEVede, "video_id" | "titulo">>(),
   ]);
   const dadaPelaProgramacao = (proprias ?? []).find((p) => programacaoOcupaCulto(culto.culto, p, data));
 
@@ -140,7 +142,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
-        <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} />
+        <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} provai={provai ?? null} />
       </section>
     </div>
   );
