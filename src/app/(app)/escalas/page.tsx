@@ -199,7 +199,8 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         )}
       </Moldura>
 
-      <ul className="space-y-2">
+      {/* Lista antiga de cultos: no celular as linhas da escala já mostram tudo. */}
+      <ul className="hidden space-y-2 lg:block">
         {cultos.map((c) => {
           const e = porChave.get(`${c.data}|${c.culto}`);
           const meu = e?.anciao_id === perfil.id;
@@ -249,7 +250,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         })}
       </ul>
 
-      <p className="text-xs text-slate-500">
+      <p className="hidden text-xs text-slate-500 lg:block">
         {lideranca
           ? "Toque em “Assumir” para ficar responsável por um culto. Só o ancião responsável altera o pregador."
           : "A escala é montada pelo ancionato."}
