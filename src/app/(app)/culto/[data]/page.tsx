@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { ehLideranca } from "@/lib/permissoes";
 import { notFound, redirect } from "next/navigation";
 import { listarDepartamentos } from "@/lib/consultas";
 import {
@@ -154,6 +157,16 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
+        {culto.culto === "sabado_manha" && ehLideranca(perfil) && (
+          <div className="flex justify-end">
+            <Link
+              href="/culto/modelo"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+            >
+              <Pencil size={14} /> Editar programa
+            </Link>
+          </div>
+        )}
         <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} provai={provai ?? null} />
       </section>
     </div>

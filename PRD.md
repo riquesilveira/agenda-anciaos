@@ -249,3 +249,10 @@ guardado em `provai_e_vede` (um por sábado; versões em Libras ficam de fora).
 Na aba Culto, a etapa "Provai e vede" mostra a capa, o título e o link para o
 YouTube, para a sonoplastia. O site downloads.adventistas.org bloqueia acesso
 automático (desafio da Cloudflare), por isso a fonte é o YouTube.
+
+### Programa do culto por igreja
+Cada igreja tem o seu programa de sábado (`culto_modelos`, um por igreja). Na
+aba Culto, anciãos e pastor veem "Editar programa" (/culto/modelo): horários,
+ordem, nome das etapas e de qual escala vêm as pessoas. Ao salvar, as etapas
+ficam em ordem de horário dentro de cada parte. "Voltar ao padrão" recarrega o
+programa sugerido. Sem programa salvo, vale o padrão do 7Líder.

@@ -13,6 +13,7 @@ import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
+import type { EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 
@@ -902,4 +903,47 @@ export async function assumirComPregador(_anterior: EstadoPregacao, form: FormDa
   }
   revalidatePath("/escalas", "layout");
   redirect(`/escalas?mes=${data.slice(0, 7)}`);
+}
+
+/**
+ * Salva o programa do culto de sábado da igreja (cada igreja tem o seu).
+ * Só anciãos/pastor; o RLS garante a igreja. As etapas ficam na ordem do
+ * horário dentro de cada parte (Escola Sabatina, depois Culto).
+ */
+export async function salvarModeloCulto(etapas: EtapaCulto[]): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!ehLideranca(perfil)) return { erro: "Só anciãos e o pastor podem mudar o programa do culto." };
+  const { data: deps } = await supabase.from("departamentos").select("id");
+  const validos = new Set((deps ?? []).map((d) => d.id as string));
+  const limpas: EtapaCulto[] = etapas
+    .slice(0, 40)
+    .map((e, i) => {
+      const fonte: EtapaCulto["fonte"] =
+        e.fonte?.tipo === "pregacao"
+          ? { tipo: "pregacao" }
+          : e.fonte?.tipo === "departamento" && validos.has(e.fonte.departamento_id)
+            ? { tipo: "departamento", departamento_id: e.fonte.departamento_id, funcao: e.fonte.funcao?.trim().slice(0, 40) || null }
+            : null;
+      return {
+        id: String(e.id || `e${i + 1}`).slice(0, 20),
+        parte: (e.parte === "escola" ? "escola" : "culto") as EtapaCulto["parte"],
+        titulo: String(e.titulo ?? "").trim().slice(0, 60),
+        horario: /^\d{2}:\d{2}$/.test(e.horario ?? "") ? e.horario : null,
+        fonte,
+      };
+    })
+    .filter((e) => e.titulo);
+  if (!limpas.length) return { erro: "Coloque pelo menos uma etapa." };
+  // Escola Sabatina antes do Culto; dentro de cada parte, pelo horário (sem horário: fica onde estava).
+  const ordenadas = (["escola", "culto"] as const).flatMap((parte) => {
+    const lista = limpas.filter((e) => e.parte === parte);
+    const comHora = lista.filter((e) => e.horario).sort((a, b) => a.horario!.localeCompare(b.horario!));
+    return lista.map((e) => (e.horario ? comHora.shift()! : e));
+  });
+  const { error } = await supabase
+    .from("culto_modelos")
+    .upsert({ igreja_id: perfil.igreja_id, itens: ordenadas, atualizado_em: new Date().toISOString() });
+  if (error) return { erro: "Não foi possível salvar o programa." };
+  revalidatePath("/culto", "layout");
+  return {};
 }
