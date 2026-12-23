@@ -12,22 +12,22 @@ import { exigirPerfil } from "@/lib/sessao";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { supabase, perfil } = await exigirPerfil();
-  // Quem atende mais de uma igreja escolhe qual está vendo.
-  const { data: igrejas } = await supabase.rpc("minhas_igrejas");
-  const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const soLeitura = perfil.papel === "membro";
   // Sininho: caixa de notificações para anciãos/pastor e o master.
   const temCaixa = perfil.master || perfil.papel === "anciao" || perfil.papel === "pastor";
-  const { count: naoLidas } = temCaixa
-    ? await supabase.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null)
-    : { count: 0 };
-  // A aba Escalas abre direto: líder no departamento dele; membro no primeiro ministério que acompanha.
-  const { data: primeiro } =
+  // As três consultas do cabeçalho vão juntas (antes uma esperava a outra).
+  const [{ data: igrejas }, { count: naoLidas }, { data: primeiro }] = await Promise.all([
+    // Quem atende mais de uma igreja escolhe qual está vendo.
+    supabase.rpc("minhas_igrejas"),
+    temCaixa ? supabase.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null) : Promise.resolve({ count: 0 }),
+    // A aba Escalas abre direto: líder no departamento dele; membro no primeiro ministério que acompanha.
     perfil.papel === "lider"
-      ? await supabase.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
+      ? supabase.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
       : soLeitura
-        ? await supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
-        : { data: null };
+        ? supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
+        : Promise.resolve({ data: null }),
+  ]);
+  const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const escalas = primeiro ? `/escalas/d/${primeiro.departamento_id}` : undefined;
 
   return (

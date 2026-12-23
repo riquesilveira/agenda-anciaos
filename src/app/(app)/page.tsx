@@ -25,14 +25,18 @@ export default async function PaginaCalendario({
   const de = format(startOfWeek(startOfMonth(addMonths(base, -1))), "yyyy-MM-dd");
   const ate = format(endOfWeek(endOfMonth(addMonths(base, 1))), "yyyy-MM-dd");
 
-  const [departamentos, programacoes] = await Promise.all([listarDepartamentos(supabase), listarProgramacoes(supabase, de, ate)]);
+  const [departamentos, programacoes, visiveis] = await Promise.all([
+    listarDepartamentos(supabase),
+    listarProgramacoes(supabase, de, ate),
+    escalasVisiveis(supabase, perfil),
+  ]);
 
   // "meus": departamentos que a pessoa acompanha (ancião responsável) ou lidera.
   // Membro: os ministérios em que serve.
   // Participante: os ministérios que acompanha; líder: os que lidera; ancião: os de que é responsável.
   const meusDeps =
     perfil.papel === "membro"
-      ? [...((await escalasVisiveis(supabase, perfil)) ?? [])]
+      ? [...(visiveis ?? [])]
       : departamentos.filter((d) => d.anciao_id === perfil.id || d.lideres?.some((l) => l.perfil_id === perfil.id)).map((d) => d.id);
   const podeCriarEm = departamentosParaCriar(perfil, departamentos);
   const soLocal = perfil.papel === "lider";

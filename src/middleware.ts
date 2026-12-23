@@ -17,10 +17,9 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Renova a sessão. Não colocar código entre createServerClient e getUser.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Renova a sessão (e confere a assinatura do token). Não colocar código entre createServerClient e getClaims.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub;
 
   const publica = ROTAS_PUBLICAS.some((r) => request.nextUrl.pathname.startsWith(r));
   if (!user && !publica) {

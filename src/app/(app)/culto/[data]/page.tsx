@@ -34,8 +34,22 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   if (!ehDiaDeCulto(data)) redirect("/culto");
   const culto = cultoDaData(data);
   const { supabase, perfil } = await exigirPerfil();
+  const mes = data.slice(0, 7);
+  // O mês inteiro: calendário do computador e pills do celular (o ponto indica alguém já escalado).
+  const de = `${mes}-01`;
+  const ate = ultimoDiaDoMes(mes);
 
-  const [departamentos, { data: modelo }, { data: dias }, { data: pregacao }, { data: proprias }, { data: provai }] = await Promise.all([
+  // Uma rodada só de consultas (antes eram duas, uma depois da outra).
+  const [
+    departamentos,
+    { data: modelo },
+    { data: dias },
+    { data: pregacao },
+    { data: proprias },
+    { data: provai },
+    { data: diasJanela },
+    { data: pregJanela },
+  ] = await Promise.all([
     listarDepartamentos(supabase),
     supabase.from("culto_modelos").select("itens").maybeSingle<{ itens: EtapaCulto[] }>(),
     supabase
@@ -57,22 +71,20 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .eq("pregador_proprio", true)
       .not("pregador_nome", "is", null)
       .returns<{ data: string; hora_inicio: string | null; titulo: string; pregador_nome: string }[]>(),
-    supabase.from("provai_e_vede").select("video_id, titulo").eq("data", data).maybeSingle<Pick<ProvaiEVede, "video_id" | "titulo">>(),
+    supabase
+      .from("provai_e_vede")
+      .select("video_id, titulo")
+      .eq("data", data)
+      .maybeSingle<Pick<ProvaiEVede, "video_id" | "titulo">>(),
+    supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
+    supabase.from("escala_pregacao").select("data").not("pregador_nome", "is", null).gte("data", de).lte("data", ate),
   ]);
   const dadaPelaProgramacao = (proprias ?? []).find((p) => programacaoOcupaCulto(culto.culto, p, data));
 
   const hoje = hojeISO();
   const proximoData = proximoCulto(hoje);
-  const mes = data.slice(0, 7);
   // Dias de culto do mês (pills do celular).
   const sabados = cultosDoMes(mes);
-  // O mês inteiro: calendário do computador e pills do celular (o ponto indica alguém já escalado).
-  const de = `${mes}-01`;
-  const ate = ultimoDiaDoMes(mes);
-  const [{ data: diasJanela }, { data: pregJanela }] = await Promise.all([
-    supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
-    supabase.from("escala_pregacao").select("data").not("pregador_nome", "is", null).gte("data", de).lte("data", ate),
-  ]);
   const comEscala = [
     ...((diasJanela ?? []) as unknown as { data: string; pessoas: { id: string }[] }[])
       .filter((d) => d.pessoas.length)

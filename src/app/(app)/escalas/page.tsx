@@ -41,7 +41,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   }
   const hoje = hojeISO();
   const mes = mesPermitido(/^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : hoje.slice(0, 7));
-  const [escala, igreja, perfis, departamentos, comEscala, rodizio, programacoesDoMes] = await Promise.all([
+  const [escala, igreja, perfis, departamentos, comEscala, rodizio, programacoesDoMes, visiveis] = await Promise.all([
     listarEscala(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     nomeDaIgreja(supabase),
     listarPerfis(supabase),
@@ -49,6 +49,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
     departamentosComEscala(supabase),
     obterRodizio(supabase),
     listarProgramacoes(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
+    escalasVisiveis(supabase, perfil),
   ]);
   // Programações em que quem organiza escolhe o pregador (só as desta igreja; o distrito também é visível).
   const comPregadorProprio = programacoesDoMes.filter((p) => p.pregador_proprio && p.igreja_id === perfil.igreja_id && p.data.startsWith(mes));
@@ -66,7 +67,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
       comEscala={comEscala}
       editaveis={new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id))}
       podeAbrirOutros={lideranca}
-      meus={await escalasVisiveis(supabase, perfil)}
+      meus={visiveis}
     />
   );
   // Legenda das cores do calendário: cada cor é a semana de um ancião do rodízio.

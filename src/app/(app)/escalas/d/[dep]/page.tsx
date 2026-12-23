@@ -2,7 +2,17 @@ import { notFound, redirect } from "next/navigation";
 import { AbasEscalas } from "@/components/abas-escalas";
 import { CompartilharImagem } from "@/components/compartilhar-imagem";
 import { CabecalhoMes } from "@/components/moldura";
-import { departamentosComEscala, listarDepartamentos, listarDiasEscala, listarMembros, listarPerfis, listarProgramacoes, escalasVisiveis, nomeDaIgreja, temEscalaPregacao } from "@/lib/consultas";
+import {
+  departamentosComEscala,
+  listarDepartamentos,
+  listarDiasEscala,
+  listarMembros,
+  listarPerfis,
+  listarProgramacoes,
+  escalasVisiveis,
+  nomeDaIgreja,
+  temEscalaPregacao,
+} from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
 import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
 import { MESES_AUTOMATICA, mesesSeguintes } from "@/lib/sorteio";
@@ -25,28 +35,45 @@ export default async function EscalaDepartamento({
   const hoje = hojeISO();
   const mes = mesPermitido(/^\d{4}-\d{2}$/.test(mesParam ?? "") ? mesParam! : hoje.slice(0, 7));
 
-  const [departamentos, comEscala, igreja] = await Promise.all([
+  // Tudo em paralelo (antes eram três rodadas de consultas, uma depois da outra).
+  const [
+    departamentos,
+    comEscala,
+    igreja,
+    visiveis,
+    comPregacao,
+    membrosBase,
+    diasBase,
+    programacoesMes,
+    { data: mensagem },
+    perfis,
+  ] = await Promise.all([
     listarDepartamentos(supabase),
     departamentosComEscala(supabase),
     nomeDaIgreja(supabase),
-  ]);
-  const departamento = departamentos.find((d) => d.id === dep);
-  if (!departamento) notFound();
-  // Participante só abre a escala dos ministérios que acompanha.
-  const visiveis = await escalasVisiveis(supabase, perfil);
-  if (visiveis && !visiveis.has(dep)) redirect("/escalas");
-  const [membrosBase, diasBase, programacoesMes, { data: mensagem }, perfis] = await Promise.all([
+    escalasVisiveis(supabase, perfil),
+    ehLideranca(perfil) ? Promise.resolve(true) : temEscalaPregacao(supabase),
     listarMembros(supabase, dep),
     listarDiasEscala(supabase, dep, `${mes}-01`, ultimoDiaDoMes(mesesSeguintes(mes, MESES_AUTOMATICA).at(-1)!)),
     listarProgramacoes(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     supabase.from("escala_mensagens").select("texto").eq("departamento_id", dep).maybeSingle<{ texto: string }>(),
     listarPerfis(supabase),
   ]);
+  const departamento = departamentos.find((d) => d.id === dep);
+  if (!departamento) notFound();
+  // Participante só abre a escala dos ministérios que acompanha.
+  if (visiveis && !visiveis.has(dep)) redirect("/escalas");
   // Quem tem conta no sistema aparece com a foto da conta (iniciais quando não tem).
   const fotos = fotosDosMembros(membrosBase, perfis);
-  const comFoto = <T extends { id: string; foto_url: string | null }>(m: T): T => ({ ...m, foto_url: m.foto_url ?? fotos.get(m.id) ?? null });
+  const comFoto = <T extends { id: string; foto_url: string | null }>(m: T): T => ({
+    ...m,
+    foto_url: m.foto_url ?? fotos.get(m.id) ?? null,
+  });
   const membros = membrosBase.map(comFoto);
-  const diasPeriodo = diasBase.map((d) => ({ ...d, pessoas: (d.pessoas ?? []).map((p) => ({ ...p, membro: p.membro ? comFoto(p.membro) : p.membro })) }));
+  const diasPeriodo = diasBase.map((d) => ({
+    ...d,
+    pessoas: (d.pessoas ?? []).map((p) => ({ ...p, membro: p.membro ? comFoto(p.membro) : p.membro })),
+  }));
   const dias = diasPeriodo.filter((d) => d.data.startsWith(mes));
   // Só as programações da igreja local, para o líder saber quando vai precisar de gente.
   const programacoesLocais = programacoesMes.filter((p) => p.origem === "local");
@@ -62,7 +89,7 @@ export default async function EscalaDepartamento({
       comEscala={comEscala}
       editaveis={editaveis}
       podeAbrirOutros={ehLideranca(perfil)}
-      semPregacao={!ehLideranca(perfil) && !(await temEscalaPregacao(supabase))}
+      semPregacao={!comPregacao}
       meus={visiveis}
     />
   );
@@ -86,7 +113,10 @@ export default async function EscalaDepartamento({
           igreja,
           linhas: linhasEscala,
         })}
-        arquivo={`escala-${departamento.nome.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${mes}.png`}
+        arquivo={`escala-${departamento.nome
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[^a-z0-9]+/g, "-")}-${mes}.png`}
         rotulo="Compartilhar a escala"
         pontos
       />
@@ -113,7 +143,9 @@ export default async function EscalaDepartamento({
             link={link}
             direita={
               <div className="flex min-w-0 items-center gap-1">
-                <span className="hidden truncate text-sm font-medium text-slate-500 sm:inline">Escala de {departamento.nome}</span>
+                <span className="hidden truncate text-sm font-medium text-slate-500 sm:inline">
+                  Escala de {departamento.nome}
+                </span>
                 {compartilhar}
               </div>
             }
