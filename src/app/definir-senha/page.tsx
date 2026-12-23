@@ -22,7 +22,22 @@ function DefinirSenha() {
     jaVerificou.current = true;
     const tokenHash = params.get("token_hash");
     const tipo = params.get("type") === "recovery" ? "recovery" : "invite";
-    if (!tokenHash) return setEtapa("invalido");
+    if (!tokenHash) {
+      // "Esqueci minha senha" pelo e-mail do Supabase: a sessão vem depois do # no endereço.
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const access_token = hash.get("access_token");
+      const refresh_token = hash.get("refresh_token");
+      if (!access_token || !refresh_token) return setEtapa("invalido");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      supabaseNavegador()
+        .auth.setSession({ access_token, refresh_token })
+        .then(({ data, error }) => {
+          if (error || !data.user) return setEtapa("invalido");
+          setEmail(data.user.email ?? "");
+          setEtapa("senha");
+        });
+      return;
+    }
     supabaseNavegador()
       .auth.verifyOtp({ token_hash: tokenHash, type: tipo })
       .then(({ data, error }) => {
@@ -51,14 +66,17 @@ function DefinirSenha() {
     window.location.assign("/");
   }
 
-  if (etapa === "verificando") return <p className="cartao text-sm text-slate-500">Verificando o convite…</p>;
+  const recuperacao = params.get("type") === "recovery";
+  if (etapa === "verificando") return <p className="cartao text-sm text-slate-500">Verificando o link…</p>;
 
   if (etapa === "invalido") {
     return (
       <div className="cartao max-w-sm space-y-2">
         <h1 className="text-lg font-semibold">Link expirado ou já usado</h1>
         <p className="text-sm text-slate-600">
-          Peça a um ancião um novo convite. Ele gera outro link na tela Departamentos.
+          {recuperacao
+            ? "Peça um link novo no login, em “Esqueci minha senha”."
+            : "Peça a um ancião um novo convite. Ele gera outro link na tela Departamentos."}
         </p>
         <a href="/login" className="text-sm text-indigo-700 hover:underline">Ir para o login</a>
       </div>
@@ -74,8 +92,8 @@ function DefinirSenha() {
       className="cartao w-full max-w-sm space-y-4 p-6"
     >
       <div>
-        <h1 className="text-xl font-semibold">Bem-vindo(a) ao 7Líder</h1>
-        <p className="text-sm text-slate-500">Crie sua senha para entrar.</p>
+        <h1 className="text-xl font-semibold">{recuperacao ? "Senha nova" : "Bem-vindo(a) ao 7Líder"}</h1>
+        <p className="text-sm text-slate-500">{recuperacao ? "Escolha a sua senha nova." : "Crie sua senha para entrar."}</p>
       </div>
       <div>
         <label className="rotulo" htmlFor="email">E-mail</label>
@@ -90,7 +108,7 @@ function DefinirSenha() {
         <CampoSenha id="confirmar" name="confirmar" autoComplete="new-password" />
       </div>
       {erro && <p className="text-sm text-red-600">{erro}</p>}
-      <button className="botao w-full" disabled={salvando}>{salvando ? "Salvando…" : "Criar senha e entrar"}</button>
+      <button className="botao w-full" disabled={salvando}>{salvando ? "Salvando…" : recuperacao ? "Salvar senha e entrar" : "Criar senha e entrar"}</button>
     </form>
   );
 }

@@ -2,10 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BotaoGoogle } from "@/components/botao-google";
 import { CampoSenha } from "@/components/campo-senha";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import { pedirNovaSenha } from "./acoes";
 
 const ERROS: Record<string, string> = {
   "sem-perfil": "Seu usuário ainda não foi vinculado a uma igreja. Fale com o administrador.",
@@ -17,6 +18,67 @@ export function FormLogin({ google }: { google: boolean }) {
   const params = useSearchParams();
   const [erro, setErro] = useState(ERROS[params.get("erro") ?? ""] ?? "");
   const [carregando, setCarregando] = useState(false);
+  const [esqueci, setEsqueci] = useState(false);
+  const [enviado, setEnviado] = useState("");
+
+  // Link de "senha nova" que caiu no login (o Supabase manda para cá se o endereço de volta não for aceito).
+  useEffect(() => {
+    if (window.location.hash.includes("type=recovery") && window.location.hash.includes("access_token")) {
+      window.location.replace(`/definir-senha?type=recovery${window.location.hash}`);
+    }
+  }, []);
+
+  async function pedirLink(form: FormData) {
+    setCarregando(true);
+    setErro("");
+    const email = String(form.get("email")).trim();
+    const r = await pedirNovaSenha(email);
+    setCarregando(false);
+    if (r.erro) return setErro(r.erro);
+    setEnviado(email);
+  }
+
+  if (esqueci) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          pedirLink(new FormData(e.currentTarget));
+        }}
+        className="cartao w-full max-w-sm space-y-4 p-6"
+      >
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold">Esqueci minha senha</h1>
+          <p className="text-sm text-slate-500">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
+        </div>
+        {enviado ? (
+          <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+            Se <b>{enviado}</b> tiver conta no 7Líder, o link chega em alguns minutos. Confira também a caixa de spam.
+          </p>
+        ) : (
+          <>
+            <div>
+              <label className="rotulo" htmlFor="email-recuperar">E-mail</label>
+              <input className="campo" id="email-recuperar" name="email" type="email" autoComplete="username" inputMode="email" required />
+            </div>
+            {erro && <p className="text-sm text-red-600">{erro}</p>}
+            <button className="botao w-full" disabled={carregando}>{carregando ? "Enviando…" : "Enviar link"}</button>
+          </>
+        )}
+        <button
+          type="button"
+          className="w-full text-center text-sm text-indigo-700 hover:underline"
+          onClick={() => {
+            setEsqueci(false);
+            setEnviado("");
+            setErro("");
+          }}
+        >
+          Voltar para o login
+        </button>
+      </form>
+    );
+  }
 
   async function entrar(form: FormData) {
     setCarregando(true);
@@ -69,7 +131,19 @@ export function FormLogin({ google }: { google: boolean }) {
         <input className="campo" id="email" name="email" type="email" autoComplete="username" inputMode="email" required />
       </div>
       <div>
-        <label className="rotulo" htmlFor="senha">Senha</label>
+        <div className="flex items-baseline justify-between">
+          <label className="rotulo" htmlFor="senha">Senha</label>
+          <button
+            type="button"
+            className="text-xs font-medium text-indigo-700 hover:underline"
+            onClick={() => {
+              setErro("");
+              setEsqueci(true);
+            }}
+          >
+            Esqueci minha senha
+          </button>
+        </div>
         <CampoSenha id="senha" name="senha" autoComplete="current-password" />
       </div>
       {erro && <p className="text-sm text-red-600">{erro}</p>}
