@@ -126,7 +126,7 @@ export function modeloPadrao(departamentos: { id: string; nome: string }[]): Eta
     ["escola", "Abertura da Escola Sabatina", "09:00", dep("Escola Sabatina")],
     ["escola", "Hino inicial", "09:05", dep("Escola Sabatina")],
     ["escola", "Lição", "09:20", dep("Escola Sabatina")],
-    ["escola", "Hino final", "10:10", dep("Escola Sabatina")],
+    ["escola", "Hino final", "10:05", dep("Escola Sabatina")],
     ["escola", "Oração", "10:15", dep("Escola Sabatina")],
     ["culto", "Anúncios", "10:20", dep("Comunicação")],
     ["culto", "Adoração Infantil", "10:30", dep("Ministério da Criança")],

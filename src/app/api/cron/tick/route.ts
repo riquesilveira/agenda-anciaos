@@ -23,7 +23,8 @@ const HORA = 18; // a partir das 18h (Brasília)
  *  - sexta, a partir das 18h: lembrete da escala de sábado para os associados
  *    (app e e-mail; marca como avisados);
  *  - todo dia, a partir das 18h: os líderes recebem quem ainda falta avisar amanhã;
- *  - uma vez por dia: busca os vídeos novos do Provai e Vede no YouTube.
+ *  - uma vez por dia: busca os vídeos novos do Provai e Vede no YouTube;
+ *  - sábado, 10h (5 min antes do encerramento da Escola Sabatina): aviso aos líderes.
  * Chamadas repetidas não reenviam: o controle fica em execucoes_agendadas.
  */
 export async function GET() {
@@ -45,10 +46,14 @@ export async function GET() {
   const diaDaSemana = new Date(`${hoje}T12:00:00Z`).getUTCDay();
   const doDia = (diaDaSemana === 3 || diaDaSemana === 0) && hora >= 7 ? await lembreteDoDia(db, hoje) : null;
 
+  // Sábado, das 9h55 às 10h05: "faltam 5 min para o encerramento da Escola Sabatina".
+  const minutoDoDia = hora * 60 + minuto;
+  const encerramento = diaDaSemana === 6 && minutoDoDia >= 9 * 60 + 55 && minutoDoDia < 10 * 60 + 5 ? await avisoEncerramentoES(db, hoje) : null;
+
   // Uma vez por dia (a partir das 6h): vídeos do Provai e Vede.
   const provai = hora >= 6 ? await sincronizarProvai(db, hoje) : null;
 
-  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados, doDia, provai });
+  if (hora < HORA) return NextResponse.json({ ok: true, aguardando: `${HORA}h`, semana, escalados, doDia, provai, encerramento });
 
   const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA, dia: hoje });
   if (jaFoi) return NextResponse.json({ ok: true, jaExecutado: hoje });
@@ -423,4 +428,23 @@ async function sincronizarProvai(db: ReturnType<typeof supabaseAdmin>, hoje: str
     return { ok: false };
   }
   return { ok: true, videos: linhas.length };
+}
+
+/** Sábado às 10h: todos os líderes cadastrados recebem o aviso do encerramento da Escola Sabatina (10h05). */
+async function avisoEncerramentoES(db: ReturnType<typeof supabaseAdmin>, hoje: string) {
+  const TAREFA_ES = "aviso_encerramento_es";
+  const { error: jaFoi } = await db.from("execucoes_agendadas").insert({ tarefa: TAREFA_ES, dia: hoje });
+  if (jaFoi) return null;
+  const [{ data: lideres }, { data: deDepartamento }] = await Promise.all([
+    db.from("perfis").select("id").eq("papel", "lider"),
+    db.from("departamento_lideres").select("perfil_id"),
+  ]);
+  const ids = [...new Set([...(lideres ?? []).map((p) => p.id as string), ...(deDepartamento ?? []).map((l) => l.perfil_id as string)])];
+  const aparelhos = await enviarPush(ids, {
+    titulo: "Encerramento da Escola Sabatina às 10h05",
+    corpo: "Faltam 5 minutos. Peça aos professores que encaminhem para o encerramento e confira se todos estarão na nave às 10h05.",
+    url: `${URL_SITE}/culto/${hoje}`,
+    tag: `encerramento-es-${hoje}`,
+  });
+  return { lideres: ids.length, aparelhos };
 }
