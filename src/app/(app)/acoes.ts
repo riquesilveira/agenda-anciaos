@@ -629,7 +629,8 @@ function emailDoAssociado(valor: string | null): string | null | false {
 /** Dias da semana marcados no formulário do associado (nenhum = qualquer dia). */
 function diasDisponiveis(form: FormData): number[] | null {
   const dias = [...new Set(form.getAll("dias").map(Number))].filter((n) => Number.isInteger(n) && n >= 0 && n <= 6).sort();
-  return dias.length && dias.length < 7 ? dias : null;
+  // Só quarta, sábado e domingo são escolhidos; os três marcados = qualquer dia.
+  return dias.length && ![0, 3, 6].every((d) => dias.includes(d)) ? dias : null;
 }
 
 export async function adicionarMembro(form: FormData): Promise<{ erro?: string }> {

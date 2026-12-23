@@ -25,7 +25,6 @@ import {
 } from "../../../acoes";
 import { FormDia } from "./form-dia";
 import { EscalaAutomatica } from "./escala-automatica";
-import { MensagemAviso } from "./mensagem-aviso";
 import { CampoDiasDisponiveis, resumoDias } from "./dias-disponiveis";
 import { podeNoDia } from "@/lib/sorteio";
 
@@ -87,7 +86,7 @@ export function QuadroEscala({
   const [erro, setErro] = useState("");
   const [editandoMembro, setEditandoMembro] = useState<string | null>(null);
   const [erroMembro, setErroMembro] = useState("");
-  const [modelo, setModelo] = useState(modeloMensagem);
+  const modelo = modeloMensagem;
   // "Avisar todos": fila de pessoas a avisar, uma de cada vez.
   const [fila, setFila] = useState<string[] | null>(null);
   const [, iniciar] = useTransition();
@@ -352,16 +351,11 @@ export function QuadroEscala({
                 <Bell size={12} className="inline text-emerald-600" fill="currentColor" /> = já ativou.
               </p>
             )}
-            <MensagemAviso
-              departamentoId={departamento.id}
-              departamento={departamento.nome}
-              modelo={modelo}
-              hoje={hoje}
-              aoSalvar={setModelo}
-            />
             <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                <Plus size={16} className="transition group-open:rotate-45" /> Adicionar associado
+              <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:bg-white group-open:text-slate-600 group-open:shadow-none group-open:ring-1 group-open:ring-slate-200 [&::-webkit-details-marker]:hidden">
+                <Plus size={18} className="transition group-open:rotate-45" />
+                <span className="group-open:hidden">Adicionar associado</span>
+                <span className="hidden group-open:inline">Fechar</span>
               </summary>
             <form
               onSubmit={async (e) => {
