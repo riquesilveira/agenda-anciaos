@@ -68,6 +68,8 @@ export interface Perfil {
   cor: string | null;
   /** Dono do 7Líder: vê o painel master (todas as igrejas). Só ligado no banco. */
   master: boolean;
+  /** Pode editar o programa do culto da igreja (escolhido pelo master). */
+  edita_culto?: boolean;
 }
 
 /** Item da caixa de notificações (sininho). */

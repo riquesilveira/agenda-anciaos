@@ -34,3 +34,8 @@ export function podeEditarProgramacao(
   if (!programacao.departamento_id) return false;
   return departamentosQueLidera(p, departamentos).some((d) => d.id === programacao.departamento_id);
 }
+
+/** Quem edita o programa do culto: pessoas escolhidas pelo master, e o master. Espelha o RLS de culto_modelos. */
+export function podeEditarCulto(perfil: { master?: boolean | null; edita_culto?: boolean | null }): boolean {
+  return Boolean(perfil.master || perfil.edita_culto);
+}

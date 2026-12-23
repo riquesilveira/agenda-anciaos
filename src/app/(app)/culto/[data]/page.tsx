@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Pencil } from "lucide-react";
-import { ehLideranca } from "@/lib/permissoes";
+import { podeEditarCulto } from "@/lib/permissoes";
 import { notFound, redirect } from "next/navigation";
 import { listarDepartamentos } from "@/lib/consultas";
 import {
@@ -157,7 +157,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
-        {culto.culto === "sabado_manha" && ehLideranca(perfil) && (
+        {culto.culto === "sabado_manha" && podeEditarCulto(perfil) && (
           <div className="flex justify-end">
             <Link
               href="/culto/modelo"

@@ -8,7 +8,7 @@ import { exigirPerfil } from "@/lib/sessao";
 import { listarDepartamentos, listarProgramacoes, meusMinisterios } from "@/lib/consultas";
 import { notificarNovaProgramacao } from "@/lib/notificacoes";
 import { enviarPush } from "@/lib/push";
-import { departamentosParaCriar, ehLideranca, MAX_LIDERES } from "@/lib/permissoes";
+import { departamentosParaCriar, ehLideranca, MAX_LIDERES, podeEditarCulto } from "@/lib/permissoes";
 import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
@@ -912,7 +912,7 @@ export async function assumirComPregador(_anterior: EstadoPregacao, form: FormDa
  */
 export async function salvarModeloCulto(etapas: EtapaCulto[]): Promise<{ erro?: string }> {
   const { supabase, perfil } = await exigirPerfil();
-  if (!ehLideranca(perfil)) return { erro: "Só anciãos e o pastor podem mudar o programa do culto." };
+  if (!podeEditarCulto(perfil)) return { erro: "Você não tem permissão para mudar o programa do culto." };
   const { data: deps } = await supabase.from("departamentos").select("id");
   const validos = new Set((deps ?? []).map((d) => d.id as string));
   const limpas: EtapaCulto[] = etapas
@@ -944,6 +944,19 @@ export async function salvarModeloCulto(etapas: EtapaCulto[]): Promise<{ erro?: 
     .from("culto_modelos")
     .upsert({ igreja_id: perfil.igreja_id, itens: ordenadas, atualizado_em: new Date().toISOString() });
   if (error) return { erro: "Não foi possível salvar o programa." };
+  revalidatePath("/culto", "layout");
+  return {};
+}
+
+/** Master escolhe quem edita o programa do culto (pessoas da igreja que está vendo). */
+export async function definirEditorCulto(perfilId: string, pode: boolean): Promise<{ erro?: string }> {
+  const { perfil } = await exigirPerfil();
+  if (!perfil.master) return { erro: "Só o administrador escolhe quem edita o programa." };
+  const admin = supabaseAdmin();
+  const { data: alvo } = await admin.from("perfis").select("id, igreja_id").eq("id", perfilId).maybeSingle();
+  if (!alvo || alvo.igreja_id !== perfil.igreja_id) return { erro: "Pessoa não encontrada nesta igreja." };
+  const { error } = await admin.from("perfis").update({ edita_culto: pode }).eq("id", perfilId);
+  if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/culto", "layout");
   return {};
 }

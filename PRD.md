@@ -252,7 +252,8 @@ automático (desafio da Cloudflare), por isso a fonte é o YouTube.
 
 ### Programa do culto por igreja
 Cada igreja tem o seu programa de sábado (`culto_modelos`, um por igreja). Na
-aba Culto, anciãos e pastor veem "Editar programa" (/culto/modelo): horários,
+aba Culto, quem o master escolheu (`perfis.edita_culto`, marcado no fim de
+/culto/modelo) e o master veem "Editar programa" (/culto/modelo): horários,
 ordem, nome das etapas e de qual escala vêm as pessoas. Ao salvar, as etapas
 ficam em ordem de horário dentro de cada parte. "Voltar ao padrão" recarrega o
 programa sugerido. Sem programa salvo, vale o padrão do 7Líder.
