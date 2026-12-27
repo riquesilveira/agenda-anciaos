@@ -13,7 +13,7 @@ import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
-import type { DiaPrograma, EtapaCulto } from "@/lib/culto";
+import { horarioDoCulto, type DiaPrograma, type EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 
@@ -709,7 +709,8 @@ export async function salvarDiaEscala(_anterior: EstadoDiaEscala, form: FormData
   const dados = {
     departamento_id: departamentoId,
     data,
-    horario: texto(form, "horario"),
+    // Sem horário informado: o do culto do dia (quarta 20h, domingo 19h).
+    horario: texto(form, "horario") ?? horarioDoCulto(data),
     titulo: texto(form, "titulo"),
     observacao: texto(form, "observacao"),
   };
@@ -832,7 +833,12 @@ export async function escalarNaData(
     .maybeSingle();
   let diaId = existente?.id as string | undefined;
   if (!diaId) {
-    const novo = await supabase.from("escala_dias").insert({ departamento_id: departamentoId, data }).select("id").single();
+    // Dia novo já com o horário do culto (quarta 20h, domingo 19h).
+    const novo = await supabase
+      .from("escala_dias")
+      .insert({ departamento_id: departamentoId, data, horario: horarioDoCulto(data) })
+      .select("id")
+      .single();
     if (novo.error || !novo.data) {
       console.error("Falha ao criar dia da escala", novo.error);
       return { erro: negado };

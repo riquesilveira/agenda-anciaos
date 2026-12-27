@@ -8,6 +8,7 @@ import {
   montarPrograma,
   diaDoCulto,
   etapasDoDia,
+  horarioDoCulto,
   PRIMEIRO_SABADO,
   primeiroSabado,
   proximoCulto,
@@ -120,7 +121,10 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     ? salvoDoDia
     : culto.culto === "sabado_manha"
       ? modeloPadrao(departamentos)
-      : modeloDoDia(departamentos.filter((d) => escalas.get(d.id)?.length));
+      : modeloDoDia(
+          departamentos.filter((d) => escalas.get(d.id)?.length),
+          horarioDoCulto(data),
+        );
   const etapas = montarPrograma(modeloDoCulto, {
     escalas,
     nomeDepartamento: new Map(departamentos.map((d) => [d.id, d.nome])),
@@ -165,7 +169,9 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       <section className="space-y-3 lg:order-1">
         <div className="rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-indigo-900">{meus.length ? "Você neste culto" : "Você não está escalado(a) neste culto"}</h2>
+            <h2 className="text-sm font-semibold text-indigo-900">
+              {meus.length ? "Você neste culto" : "Você não está escalado(a) neste culto"}
+            </h2>
             <Link href="/minha-escala" className="shrink-0 text-xs font-medium text-indigo-700 hover:underline">
               Minha escala →
             </Link>

@@ -272,3 +272,5 @@ sem `dia` = sábado). O editor tem uma aba por dia e "Colar programa", que lê
 linhas "08:50 Boas vindas" e sugere a escala de cada etapa pelo nome
 (`lerProgramaColado`/`fonteSugerida`). Sem programa salvo para quarta ou
 domingo, a aba Culto monta as etapas pelas escalas do dia.
+
+Horário padrão: quarta 20h e domingo 19h (`horarioDoCulto`). Vale para a primeira etapa do culto sem programa salvo e para dias novos das escalas sem horário informado. Sábado segue o programa.

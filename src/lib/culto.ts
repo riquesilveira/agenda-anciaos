@@ -7,11 +7,19 @@
 export const PRIMEIRO_SABADO = "2027-01-02";
 
 /** Dias de culto (0 = domingo … 6 = sábado) e o culto correspondente na escala de pregação. */
-export const DIAS_DE_CULTO: Record<number, { culto: "sabado_manha" | "quarta" | "domingo_noite"; titulo: string; curto: string }> = {
-  6: { culto: "sabado_manha", titulo: "Culto de sábado", curto: "Sáb" },
-  0: { culto: "domingo_noite", titulo: "Culto de domingo", curto: "Dom" },
-  3: { culto: "quarta", titulo: "Culto de quarta", curto: "Qua" },
+export const DIAS_DE_CULTO: Record<
+  number,
+  { culto: "sabado_manha" | "quarta" | "domingo_noite"; titulo: string; curto: string; inicio: string | null }
+> = {
+  6: { culto: "sabado_manha", titulo: "Culto de sábado", curto: "Sáb", inicio: null },
+  0: { culto: "domingo_noite", titulo: "Culto de domingo", curto: "Dom", inicio: "19:00" },
+  3: { culto: "quarta", titulo: "Culto de quarta", curto: "Qua", inicio: "20:00" },
 };
+
+/** Horário em que o culto da data começa (quarta 20h, domingo 19h); null nos outros dias e no sábado (vem do programa). */
+export function horarioDoCulto(data: string): string | null {
+  return DIAS_DE_CULTO[new Date(`${data}T12:00:00Z`).getUTCDay()]?.inicio ?? null;
+}
 
 const diaDaSemana = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 
@@ -48,19 +56,29 @@ export const primeiroSabado = (mes: string) => cultosDoMes(mes)[0] ?? PRIMEIRO_S
  * Quarta e domingo: sem modelo fixo; as etapas são as escalas do dia (Música
  * primeiro, como "Louvor") e a pregação daquele culto.
  */
-export function modeloDoDia(departamentosComEscala: { id: string; nome: string }[]): EtapaCulto[] {
+export function modeloDoDia(departamentosComEscala: { id: string; nome: string }[], inicio: string | null = null): EtapaCulto[] {
   const musica = departamentosComEscala.filter((d) => normalizar(d.nome) === "musica");
   const outros = departamentosComEscala.filter((d) => normalizar(d.nome) !== "musica");
-  return [
-    ...musica.map((d) => ({ id: `d-${d.id}`, parte: "culto" as const, titulo: "Louvor", fonte: { tipo: "departamento" as const, departamento_id: d.id } })),
-    ...outros.map((d) => ({ id: `d-${d.id}`, parte: "culto" as const, titulo: d.nome, fonte: { tipo: "departamento" as const, departamento_id: d.id } })),
+  const etapas: EtapaCulto[] = [
+    ...musica.map((d) => ({
+      id: `d-${d.id}`,
+      parte: "culto" as const,
+      titulo: "Louvor",
+      fonte: { tipo: "departamento" as const, departamento_id: d.id },
+    })),
+    ...outros.map((d) => ({
+      id: `d-${d.id}`,
+      parte: "culto" as const,
+      titulo: d.nome,
+      fonte: { tipo: "departamento" as const, departamento_id: d.id },
+    })),
     { id: "pregacao", parte: "culto", titulo: "Pregação", fonte: { tipo: "pregacao" } },
   ];
+  // A primeira etapa marca o início do culto (quarta 20h, domingo 19h).
+  return inicio && etapas.length ? [{ ...etapas[0], horario: inicio }, ...etapas.slice(1)] : etapas;
 }
 
-export type FonteEtapa =
-  | { tipo: "departamento"; departamento_id: string; funcao?: string | null }
-  | { tipo: "pregacao" };
+export type FonteEtapa = { tipo: "departamento"; departamento_id: string; funcao?: string | null } | { tipo: "pregacao" };
 
 /** De qual culto é a etapa no programa da igreja (sem `dia`: sábado). */
 export type DiaPrograma = "sabado" | "quarta" | "domingo";
@@ -72,7 +90,8 @@ export const DIAS_PROGRAMA: { dia: DiaPrograma; nome: string; culto: "sabado_man
 export const diaDoCulto = (culto: string): DiaPrograma => DIAS_PROGRAMA.find((d) => d.culto === culto)?.dia ?? "sabado";
 export const diaDaEtapa = (e: { dia?: DiaPrograma | null }): DiaPrograma => e.dia ?? "sabado";
 /** Etapas de um culto (sábado, quarta ou domingo) dentro do programa salvo da igreja. */
-export const etapasDoDia = <T extends { dia?: DiaPrograma | null }>(itens: T[], dia: DiaPrograma) => itens.filter((e) => diaDaEtapa(e) === dia);
+export const etapasDoDia = <T extends { dia?: DiaPrograma | null }>(itens: T[], dia: DiaPrograma) =>
+  itens.filter((e) => diaDaEtapa(e) === dia);
 
 export interface EtapaCulto {
   id: string;
@@ -167,7 +186,11 @@ function frase(t: string): string {
 }
 
 /** De qual escala vêm as pessoas de uma etapa, pelo nome dela (para o "Colar programa"). */
-export function fonteSugerida(titulo: string, parte: EtapaCulto["parte"], departamentos: { id: string; nome: string }[]): FonteEtapa | null {
+export function fonteSugerida(
+  titulo: string,
+  parte: EtapaCulto["parte"],
+  departamentos: { id: string; nome: string }[],
+): FonteEtapa | null {
   const t = normalizar(titulo);
   const dep = (chave: string): FonteEtapa | null => {
     const d = departamentos.find((x) => normalizar(x.nome).includes(chave));

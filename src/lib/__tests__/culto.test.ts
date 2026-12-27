@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cultosDoMes, etapasDoDia, lerProgramaColado, modeloDoDia, modeloPadrao, montarPrograma, proximoCulto } from "../culto";
+import { cultosDoMes, etapasDoDia, horarioDoCulto, lerProgramaColado, modeloDoDia, modeloPadrao, montarPrograma, proximoCulto } from "../culto";
 
 const deps = [
   { id: "mus", nome: "Música" },
@@ -103,5 +103,18 @@ describe("etapasDoDia", () => {
     const itens = [{ id: "a" }, { id: "b", dia: "quarta" as const }];
     expect(etapasDoDia(itens, "sabado").map((x) => x.id)).toEqual(["a"]);
     expect(etapasDoDia(itens, "quarta").map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("horarioDoCulto", () => {
+  it("quarta 20h, domingo 19h, sábado pelo programa", () => {
+    expect(horarioDoCulto("2027-01-06")).toBe("20:00");
+    expect(horarioDoCulto("2027-01-03")).toBe("19:00");
+    expect(horarioDoCulto("2027-01-02")).toBeNull();
+    expect(horarioDoCulto("2027-01-05")).toBeNull();
+  });
+  it("modeloDoDia põe o início na primeira etapa", () => {
+    expect(modeloDoDia([{ id: "mus", nome: "Música" }], "19:00")[0].horario).toBe("19:00");
+    expect(modeloDoDia([], "20:00")[0]).toMatchObject({ titulo: "Pregação", horario: "20:00" });
   });
 });
