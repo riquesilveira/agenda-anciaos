@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { nomeDoCulto, programacaoOcupaCulto, type CultoDoMes } from "@/lib/pregacao";
 import { anciaoDaSemana, corDoRodizio, sabadoDaSemana } from "@/lib/rodizio";
@@ -19,6 +20,7 @@ export function GradeEscala({
   podeAdicionar = false,
   rodizio = null,
   programacoes = [],
+  avisos = [],
 }: {
   mes: string; // yyyy-MM
   hoje: string;
@@ -30,6 +32,8 @@ export function GradeEscala({
   rodizio?: Pick<RodizioSemana, "inicio" | "anciaos"> | null;
   /** Programações cujo pregador é escolhido por quem organiza (ocupam o culto fixo do dia). */
   programacoes?: Programacao[];
+  /** Outras programações locais: aparecem em destaque no culto que coincidem, sem tirá-lo da escala. */
+  avisos?: Programacao[];
 }) {
   const inicio = parseISO(`${mes}-01`);
   const dias = eachDayOfInterval({ start: startOfWeek(startOfMonth(inicio)), end: endOfWeek(endOfMonth(inicio)) }).map((d) =>
@@ -92,6 +96,23 @@ export function GradeEscala({
                 {cor && <span className={`absolute top-1 right-1 h-2 w-2 rounded-full ${cor.ponto}`} />}
               </span>
               <span className="min-w-0 flex-1 space-y-1 self-center">
+                {avisos
+                  .filter((p) => cultos.some((c) => c.data === d && programacaoOcupaCulto(c.culto, p, d)))
+                  .map((p) => (
+                    <Link
+                      key={`aviso-${p.id}`}
+                      href={`/programacoes/${p.id}`}
+                      className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 ring-1 ring-amber-200"
+                    >
+                      <CalendarClock size={14} className="mt-px shrink-0 text-amber-600" />
+                      <span className="min-w-0">
+                        <b>{p.titulo}</b>
+                        {p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5).replace(":", "h").replace("h00", "h")}` : ""}
+                        {p.departamento?.nome ? ` · ${p.departamento.nome}` : ""}
+                        <span className="block text-amber-700">Já tem programação neste dia — combine antes de marcar pregação.</span>
+                      </span>
+                    </Link>
+                  ))}
                 {proprias.map((p) => (
                   <Link key={p.id} href={`/programacoes/${p.id}`} className="block">
                     <span className="block text-xs text-slate-500">

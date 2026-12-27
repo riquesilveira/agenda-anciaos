@@ -53,6 +53,10 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
   ]);
   // Programações em que quem organiza escolhe o pregador (só as desta igreja; o distrito também é visível).
   const comPregadorProprio = programacoesDoMes.filter((p) => p.pregador_proprio && p.igreja_id === perfil.igreja_id && p.data.startsWith(mes));
+  // Outras programações locais desta igreja em dia de culto: aparecem em destaque, para ninguém marcar pregação por cima.
+  const noDiaDoCulto = programacoesDoMes.filter(
+    (p) => !p.pregador_proprio && p.origem === "local" && p.igreja_id === perfil.igreja_id && p.data.startsWith(mes),
+  );
   const ancionato = perfis.filter((x) => ehLideranca(x));
   const siglas = siglasAnciaos(ancionato);
   const porChave = new Map(escala.map((e) => [`${e.data}|${e.culto}`, e]));
@@ -173,7 +177,7 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
         />
         <div className="px-4 pb-3 sm:px-5">{abas}</div>
         <DeslizarMes mes={mes} anterior={`/escalas?mes=${mesVizinho(mes, -1)}`} proximo={`/escalas?mes=${mesVizinho(mes, 1)}`}>
-          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} programacoes={comPregadorProprio} />
+          <GradeEscala mes={mes} hoje={hoje} cultos={cultos} porChave={porChave} siglas={siglas} podeAdicionar={lideranca} rodizio={rodizio} programacoes={comPregadorProprio} avisos={noDiaDoCulto} />
         </DeslizarMes>
         <div className="space-y-1.5 border-t border-slate-100 px-4 py-3 lg:hidden">
           {legendaSemana && <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ancião da semana</p>}
