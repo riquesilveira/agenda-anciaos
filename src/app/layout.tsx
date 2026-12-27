@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { VersaoNova } from "@/components/versao-nova";
+import { CapturaInstalacao } from "@/components/instalar-app";
 
 export const metadata: Metadata = {
   title: "7Líder",
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR">
       <body>
+        <CapturaInstalacao />
         <VersaoNova />
         {children}
       </body>

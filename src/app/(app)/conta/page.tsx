@@ -1,4 +1,5 @@
 import { AtivarNotificacoes } from "@/components/ativar-notificacoes";
+import { InstalarApp } from "@/components/instalar-app";
 import { tratamento } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import Link from "next/link";
@@ -25,6 +26,8 @@ export default async function MinhaConta() {
         <h1 className="text-lg font-semibold">Minha conta</h1>
         <p className="text-sm text-slate-500">{perfil.email}</p>
       </div>
+
+      <InstalarApp />
 
       {perfil.master && (
         <Link href="/master" className="cartao flex items-center gap-3 border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50">
