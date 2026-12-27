@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cultosDoMes, modeloDoDia, modeloPadrao, montarPrograma, proximoCulto } from "../culto";
+import { cultosDoMes, etapasDoDia, lerProgramaColado, modeloDoDia, modeloPadrao, montarPrograma, proximoCulto } from "../culto";
 
 const deps = [
   { id: "mus", nome: "Música" },
@@ -48,5 +48,60 @@ describe("programa do culto", () => {
     expect(cultosDoMes("2027-01").slice(0, 4)).toEqual(["2027-01-02", "2027-01-03", "2027-01-06", "2027-01-09"]);
     const m = modeloDoDia([{ id: "x", nome: "Recepção" }, { id: "mus", nome: "Música" }]);
     expect(m.map((e) => e.titulo)).toEqual(["Louvor", "Recepção", "Pregação"]);
+  });
+});
+
+describe("lerProgramaColado", () => {
+  const deps = [
+    { id: "mus", nome: "Música" },
+    { id: "es", nome: "Escola Sabatina" },
+    { id: "com", nome: "Comunicação" },
+    { id: "cri", nome: "Ministério da Criança" },
+    { id: "mor", nome: "Mordomia" },
+    { id: "sau", nome: "Ministério da Saúde" },
+  ];
+  it("sábado: troca de parte, horário, nome em frase e escala sugerida", () => {
+    const texto = `HORÁRIO ESCOLA SABATINA
+08:50 BOAS VINDAS E ORAÇÃO INICIAL
+08:51 LOUVOR 1
+10:20 ORAÇÃO FINAL - ES
+HORÁRIO CULTO
+10:25 ANÚNCIOS
+10:30 MOMENTO INFANTIL
+10:37 PROVAI E VEDE
+10:55 SERMÃO
+10:47 ORAÇÃO DE JOELHOS`;
+    const e = lerProgramaColado(texto, "sabado", deps);
+    expect(e.map((x) => [x.parte, x.horario, x.titulo])).toEqual([
+      ["escola", "08:50", "Boas vindas e oração inicial"],
+      ["escola", "08:51", "Louvor 1"],
+      ["escola", "10:20", "Oração final - ES"],
+      ["culto", "10:25", "Anúncios"],
+      ["culto", "10:30", "Momento infantil"],
+      ["culto", "10:37", "Provai e vede"],
+      ["culto", "10:55", "Sermão"],
+      ["culto", "10:47", "Oração de joelhos"],
+    ]);
+    expect(e.map((x) => (x.fonte?.tipo === "departamento" ? x.fonte.departamento_id : (x.fonte?.tipo ?? null)))).toEqual([
+      "es", "mus", "es", "com", "cri", "mor", "pregacao", null,
+    ]);
+    expect(e.every((x) => x.dia === "sabado")).toBe(true);
+  });
+  it("domingo: tudo no culto; ignora linhas sem horário", () => {
+    const e = lerProgramaColado("DOMINGO\n19:00 Boas vindas e oração\n19:11 Minutos de saúde\n19h20 Sermão", "domingo", deps);
+    expect(e.map((x) => [x.parte, x.horario, x.titulo])).toEqual([
+      ["culto", "19:00", "Boas vindas e oração"],
+      ["culto", "19:11", "Minutos de saúde"],
+      ["culto", "19:20", "Sermão"],
+    ]);
+    expect(e[1].fonte).toEqual({ tipo: "departamento", departamento_id: "sau" });
+  });
+});
+
+describe("etapasDoDia", () => {
+  it("sem dia é sábado", () => {
+    const itens = [{ id: "a" }, { id: "b", dia: "quarta" as const }];
+    expect(etapasDoDia(itens, "sabado").map((x) => x.id)).toEqual(["a"]);
+    expect(etapasDoDia(itens, "quarta").map((x) => x.id)).toEqual(["b"]);
   });
 });

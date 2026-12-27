@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Voltar } from "@/components/voltar";
 import { listarDepartamentos } from "@/lib/consultas";
-import { modeloPadrao, type EtapaCulto } from "@/lib/culto";
+import { DIAS_PROGRAMA, modeloPadrao, type DiaPrograma, type EtapaCulto } from "@/lib/culto";
 import { podeEditarCulto } from "@/lib/permissoes";
 import { listarPerfis } from "@/lib/consultas";
 import { QuemEdita } from "./quem-edita";
@@ -11,7 +11,9 @@ import { EditorCulto } from "./editor-culto";
 export const dynamic = "force-dynamic";
 
 /** Editor do programa do culto (anciãos/pastor). */
-export default async function ModeloCulto() {
+export default async function ModeloCulto({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+  const { dia: diaParam } = await searchParams;
+  const dia: DiaPrograma = DIAS_PROGRAMA.some((d) => d.dia === diaParam) ? (diaParam as DiaPrograma) : "sabado";
   const { supabase, perfil } = await exigirPerfil();
   if (!podeEditarCulto(perfil)) redirect("/culto");
   const [departamentos, { data }, perfis] = await Promise.all([
@@ -23,16 +25,17 @@ export default async function ModeloCulto() {
     <div className="mx-auto max-w-2xl space-y-4">
       <Voltar href="/culto" rotulo="Voltar ao culto" />
       <div>
-        <h1 className="text-lg font-semibold">Programa do culto de sábado</h1>
+        <h1 className="text-lg font-semibold">Programa do culto</h1>
         <p className="text-sm text-slate-500">
-          Cada igreja tem o seu: o que você salvar aqui vale só para a sua igreja. Ajuste os horários, a ordem e o nome das
-          etapas. Em cada uma, escolha de qual escala vêm as pessoas; a função é opcional (ex: “Mensagem musical” na escala da
-          Música).
+          Cada igreja tem o seu: o que você salvar aqui vale só para a sua igreja. Escolha o dia, ajuste horários, ordem e nomes,
+          ou use “Colar programa” para montar tudo de uma vez. Em cada etapa, escolha de qual escala vêm as pessoas.
         </p>
       </div>
       <EditorCulto
+        // Sem programa salvo: o sábado começa no padrão; quarta e domingo, vazios (o app monta pelas escalas do dia).
         inicial={data?.itens?.length ? data.itens : modeloPadrao(departamentos)}
-        padrao={modeloPadrao(departamentos)}
+        padraoSabado={modeloPadrao(departamentos)}
+        diaInicial={dia}
         departamentos={departamentos.map((d) => ({ id: d.id, nome: d.nome }))}
       />
       {perfil.master && (

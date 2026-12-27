@@ -6,6 +6,8 @@ import { listarDepartamentos } from "@/lib/consultas";
 import {
   modeloPadrao,
   montarPrograma,
+  diaDoCulto,
+  etapasDoDia,
   PRIMEIRO_SABADO,
   primeiroSabado,
   proximoCulto,
@@ -112,11 +114,12 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   }
   // Todas as etapas do programa; cada uma mostra quem os líderes já escalaram.
   // Sábado: o programa completo; quarta e domingo: as escalas do dia e a pregação.
-  const modeloDoCulto =
-    culto.culto === "sabado_manha"
-      ? modelo?.itens?.length
-        ? modelo.itens
-        : modeloPadrao(departamentos)
+  // Programa salvo pela igreja para este culto (sábado, quarta ou domingo); sem ele, o padrão.
+  const salvoDoDia = etapasDoDia(modelo?.itens ?? [], diaDoCulto(culto.culto));
+  const modeloDoCulto = salvoDoDia.length
+    ? salvoDoDia
+    : culto.culto === "sabado_manha"
+      ? modeloPadrao(departamentos)
       : modeloDoDia(departamentos.filter((d) => escalas.get(d.id)?.length));
   const etapas = montarPrograma(modeloDoCulto, {
     escalas,
@@ -178,10 +181,10 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
             </ul>
           )}
         </div>
-        {culto.culto === "sabado_manha" && podeEditarCulto(perfil) && (
+        {podeEditarCulto(perfil) && (
           <div className="flex justify-end">
             <Link
-              href="/culto/modelo"
+              href={`/culto/modelo?dia=${diaDoCulto(culto.culto)}`}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
             >
               <Pencil size={14} /> Editar programa

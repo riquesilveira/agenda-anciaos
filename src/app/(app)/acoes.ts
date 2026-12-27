@@ -13,7 +13,7 @@ import { limparSigla, sugerirSigla } from "@/lib/siglas";
 import { CORES_PESSOA, cultoValido } from "@/lib/pregacao";
 import { dddDe, prepararWhatsapp } from "@/lib/resumo";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
-import type { EtapaCulto } from "@/lib/culto";
+import type { DiaPrograma, EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 
@@ -29,10 +29,7 @@ function texto(form: FormData, campo: string): string | null {
   return v || null;
 }
 
-export async function salvarProgramacao(
-  _anterior: EstadoFormProgramacao,
-  form: FormData,
-): Promise<EstadoFormProgramacao> {
+export async function salvarProgramacao(_anterior: EstadoFormProgramacao, form: FormData): Promise<EstadoFormProgramacao> {
   const { supabase, perfil } = await exigirPerfil();
 
   const id = texto(form, "id");
@@ -50,7 +47,7 @@ export async function salvarProgramacao(
     departamento_id: texto(form, "departamento_id"),
     // Pregador escolhido por quem organiza: o nome é opcional (pode vir depois).
     pregador_proprio: form.get("pregador_proprio") === "1",
-    pregador_nome: form.get("pregador_proprio") === "1" ? texto(form, "pregador_nome")?.slice(0, 80) ?? null : null,
+    pregador_nome: form.get("pregador_proprio") === "1" ? (texto(form, "pregador_nome")?.slice(0, 80) ?? null) : null,
   };
 
   if (!dados.titulo || !dados.data) return { erro: "Título e data são obrigatórios." };
@@ -201,7 +198,10 @@ export async function editarDepartamento(_anterior: EstadoDepartamento, form: Fo
 export async function excluirDepartamento(form: FormData) {
   const { supabase, perfil } = await exigirPerfil();
   if (!ehLideranca(perfil)) return;
-  await supabase.from("departamentos").delete().eq("id", String(form.get("id")));
+  await supabase
+    .from("departamentos")
+    .delete()
+    .eq("id", String(form.get("id")));
   revalidatePath("/", "layout");
 }
 
@@ -367,7 +367,11 @@ export async function aprovarAnciao(form: FormData) {
   const { supabase, perfil } = await exigirPerfil();
   if (!ehLideranca(perfil)) return;
   // Cliente com sessão: o RLS só deixa ver perfis da própria igreja.
-  const { data: alvo } = await supabase.from("perfis").select("id, pedido_anciao_em").eq("id", String(form.get("perfil_id"))).maybeSingle();
+  const { data: alvo } = await supabase
+    .from("perfis")
+    .select("id, pedido_anciao_em")
+    .eq("id", String(form.get("perfil_id")))
+    .maybeSingle();
   if (!alvo?.pedido_anciao_em) return;
   // papel não é editável pelo usuário (grant por coluna): grava com a chave de servidor.
   const { error } = await supabaseAdmin().from("perfis").update({ papel: "anciao", pedido_anciao_em: null }).eq("id", alvo.id);
@@ -542,9 +546,7 @@ export async function assumirCulto(form: FormData) {
   const data = String(form.get("data") ?? "");
   const culto = String(form.get("culto") ?? "");
   if (!ehLideranca(perfil) || !cultoValido(data, culto)) return;
-  await supabase
-    .from("escala_pregacao")
-    .insert({ igreja_id: perfil.igreja_id, data, culto, anciao_id: perfil.id });
+  await supabase.from("escala_pregacao").insert({ igreja_id: perfil.igreja_id, data, culto, anciao_id: perfil.id });
   revalidatePath("/escalas");
   redirect(`/escalas/${data}/${culto}`);
 }
@@ -553,7 +555,6 @@ export interface EstadoPregacao {
   ok?: boolean;
   erro?: string;
 }
-
 
 export async function salvarPregacao(_anterior: EstadoPregacao, form: FormData): Promise<EstadoPregacao> {
   const { supabase, perfil } = await exigirPerfil();
@@ -643,7 +644,9 @@ export async function adicionarMembro(form: FormData): Promise<{ erro?: string }
   if (zap.erro) return { erro: zap.erro };
   const email = emailDoAssociado(texto(form, "email"));
   if (email === false) return { erro: "E-mail inválido." };
-  const { error } = await supabase.from("departamento_membros").insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) });
+  const { error } = await supabase
+    .from("departamento_membros")
+    .insert({ departamento_id: departamentoId, nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) });
   if (error) return { erro: "Não foi possível adicionar. Só o líder do departamento (ou um ancião) pode mexer na equipe." };
   revalidatePath("/escalas", "layout");
   return {};
@@ -660,7 +663,10 @@ export async function editarMembro(form: FormData): Promise<{ erro?: string }> {
   if (zap.erro) return { erro: zap.erro };
   const email = emailDoAssociado(texto(form, "email"));
   if (email === false) return { erro: "E-mail inválido." };
-  const { error } = await supabase.from("departamento_membros").update({ nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) }).eq("id", id);
+  const { error } = await supabase
+    .from("departamento_membros")
+    .update({ nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) })
+    .eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/escalas", "layout");
   return {};
@@ -681,7 +687,10 @@ export async function salvarMensagemEscala(departamentoId: string, texto: string
 export async function removerMembro(form: FormData) {
   const { supabase } = await exigirPerfil();
   // Desativa em vez de apagar, para não sumir das escalas antigas.
-  await supabase.from("departamento_membros").update({ ativo: false }).eq("id", String(form.get("id")));
+  await supabase
+    .from("departamento_membros")
+    .update({ ativo: false })
+    .eq("id", String(form.get("id")));
   revalidatePath("/escalas", "layout");
 }
 
@@ -718,7 +727,10 @@ export async function salvarDiaEscala(_anterior: EstadoDiaEscala, form: FormData
 /** Arrastar (ou tocar) um nome num dia: coloca a pessoa na escala daquele dia. */
 export async function adicionarPessoaDia(diaId: string, membroId: string): Promise<{ id?: string; erro?: string }> {
   const { supabase } = await exigirPerfil();
-  const { count } = await supabase.from("escala_dia_pessoas").select("id", { count: "exact", head: true }).eq("escala_dia_id", diaId);
+  const { count } = await supabase
+    .from("escala_dia_pessoas")
+    .select("id", { count: "exact", head: true })
+    .eq("escala_dia_id", diaId);
   const { data, error } = await supabase
     .from("escala_dia_pessoas")
     .insert({ escala_dia_id: diaId, membro_id: membroId, ordem: count ?? 0 })
@@ -751,23 +763,37 @@ export async function trocarPessoaDia(id: string, membroId: string): Promise<{ e
   if (count) return { erro: "Essa pessoa já está neste dia." };
   const { data, error } = await supabase
     .from("escala_dia_pessoas")
-    .update({ membro_id: membroId, avisado_em: null, resposta: null, respondido_em: null, lembrete_enviado_em: null, conta_avisada_em: null })
+    .update({
+      membro_id: membroId,
+      avisado_em: null,
+      resposta: null,
+      respondido_em: null,
+      lembrete_enviado_em: null,
+      conta_avisada_em: null,
+    })
     .eq("id", id)
     .select("id");
-  if (error || !data?.length) return { erro: "Não foi possível trocar. Só o líder deste departamento (ou um ancião) pode alterar." };
+  if (error || !data?.length)
+    return { erro: "Não foi possível trocar. Só o líder deste departamento (ou um ancião) pode alterar." };
   revalidatePath("/escalas", "layout");
   return {};
 }
 
 export async function definirFuncaoPessoa(id: string, funcao: string): Promise<void> {
   const { supabase } = await exigirPerfil();
-  await supabase.from("escala_dia_pessoas").update({ funcao: funcao.trim() || null }).eq("id", id);
+  await supabase
+    .from("escala_dia_pessoas")
+    .update({ funcao: funcao.trim() || null })
+    .eq("id", id);
   revalidatePath("/escalas", "layout");
 }
 
 export async function avisoPessoa(id: string, avisado: boolean): Promise<void> {
   const { supabase } = await exigirPerfil();
-  await supabase.from("escala_dia_pessoas").update({ avisado_em: avisado ? new Date().toISOString() : null }).eq("id", id);
+  await supabase
+    .from("escala_dia_pessoas")
+    .update({ avisado_em: avisado ? new Date().toISOString() : null })
+    .eq("id", id);
   revalidatePath("/escalas", "layout");
 }
 
@@ -874,7 +900,10 @@ export async function definirPregador(_anterior: EstadoPregacao, form: FormData)
     : await supabase.from("escala_pregacao").insert({ ...dados, igreja_id: perfil.igreja_id, data, culto, anciao_id: perfil.id });
   if (error) {
     console.error("Falha ao definir pregador", error);
-    return { erro: error.code === "23505" ? "Outro ancião acabou de assumir este culto. Recarregue a página." : "Não foi possível salvar." };
+    return {
+      erro:
+        error.code === "23505" ? "Outro ancião acabou de assumir este culto. Recarregue a página." : "Não foi possível salvar.",
+    };
   }
   revalidatePath("/escalas", "layout");
   return { ok: true };
@@ -899,7 +928,10 @@ export async function assumirComPregador(_anterior: EstadoPregacao, form: FormDa
   });
   if (error) {
     console.error("Falha ao assumir culto", error);
-    return { erro: error.code === "23505" ? "Outro ancião acabou de assumir este culto. Recarregue a página." : "Não foi possível salvar." };
+    return {
+      erro:
+        error.code === "23505" ? "Outro ancião acabou de assumir este culto. Recarregue a página." : "Não foi possível salvar.",
+    };
   }
   revalidatePath("/escalas", "layout");
   redirect(`/escalas?mes=${data.slice(0, 7)}`);
@@ -916,30 +948,40 @@ export async function salvarModeloCulto(etapas: EtapaCulto[]): Promise<{ erro?: 
   const { data: deps } = await supabase.from("departamentos").select("id");
   const validos = new Set((deps ?? []).map((d) => d.id as string));
   const limpas: EtapaCulto[] = etapas
-    .slice(0, 40)
+    .slice(0, 120)
     .map((e, i) => {
       const fonte: EtapaCulto["fonte"] =
         e.fonte?.tipo === "pregacao"
           ? { tipo: "pregacao" }
           : e.fonte?.tipo === "departamento" && validos.has(e.fonte.departamento_id)
-            ? { tipo: "departamento", departamento_id: e.fonte.departamento_id, funcao: e.fonte.funcao?.trim().slice(0, 40) || null }
+            ? {
+                tipo: "departamento",
+                departamento_id: e.fonte.departamento_id,
+                funcao: e.fonte.funcao?.trim().slice(0, 40) || null,
+              }
             : null;
+      const dia: DiaPrograma = e.dia === "quarta" || e.dia === "domingo" ? e.dia : "sabado";
       return {
         id: String(e.id || `e${i + 1}`).slice(0, 20),
-        parte: (e.parte === "escola" ? "escola" : "culto") as EtapaCulto["parte"],
-        titulo: String(e.titulo ?? "").trim().slice(0, 60),
+        dia,
+        // Quarta e domingo não têm Escola Sabatina.
+        parte: (e.parte === "escola" && dia === "sabado" ? "escola" : "culto") as EtapaCulto["parte"],
+        titulo: String(e.titulo ?? "")
+          .trim()
+          .slice(0, 60),
         horario: /^\d{2}:\d{2}$/.test(e.horario ?? "") ? e.horario : null,
         fonte,
       };
     })
     .filter((e) => e.titulo);
-  if (!limpas.length) return { erro: "Coloque pelo menos uma etapa." };
-  // Escola Sabatina antes do Culto; dentro de cada parte, pelo horário (sem horário: fica onde estava).
-  const ordenadas = (["escola", "culto"] as const).flatMap((parte) => {
-    const lista = limpas.filter((e) => e.parte === parte);
-    const comHora = lista.filter((e) => e.horario).sort((a, b) => a.horario!.localeCompare(b.horario!));
-    return lista.map((e) => (e.horario ? comHora.shift()! : e));
-  });
+  // Por dia; Escola Sabatina antes do Culto; dentro de cada parte, pelo horário (sem horário: fica onde estava).
+  const ordenadas = (["sabado", "quarta", "domingo"] as const)
+    .flatMap((dia) => (["escola", "culto"] as const).map((parte) => [dia, parte] as const))
+    .flatMap(([dia, parte]) => {
+      const lista = limpas.filter((e) => e.dia === dia && e.parte === parte);
+      const comHora = lista.filter((e) => e.horario).sort((a, b) => a.horario!.localeCompare(b.horario!));
+      return lista.map((e) => (e.horario ? comHora.shift()! : e));
+    });
   const { error } = await supabase
     .from("culto_modelos")
     .upsert({ igreja_id: perfil.igreja_id, itens: ordenadas, atualizado_em: new Date().toISOString() });

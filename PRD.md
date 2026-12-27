@@ -265,3 +265,10 @@ responsáveis pela pregação). A conta é ligada ao associado da equipe pelo
 e-mail ou WhatsApp, pela função `minhas_escalas` (security definer; WhatsApp
 repetido entre associados é ignorado). A aba Culto mostra "Você neste culto" e
 a tela inicial, "Suas próximas escalas" (14 dias).
+
+### Programa por dia (sábado, quarta, domingo)
+Cada etapa do `culto_modelos.itens` tem `dia` (`sabado`, `quarta`, `domingo`;
+sem `dia` = sábado). O editor tem uma aba por dia e "Colar programa", que lê
+linhas "08:50 Boas vindas" e sugere a escala de cada etapa pelo nome
+(`lerProgramaColado`/`fonteSugerida`). Sem programa salvo para quarta ou
+domingo, a aba Culto monta as etapas pelas escalas do dia.

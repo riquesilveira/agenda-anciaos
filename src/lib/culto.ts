@@ -62,8 +62,21 @@ export type FonteEtapa =
   | { tipo: "departamento"; departamento_id: string; funcao?: string | null }
   | { tipo: "pregacao" };
 
+/** De qual culto é a etapa no programa da igreja (sem `dia`: sábado). */
+export type DiaPrograma = "sabado" | "quarta" | "domingo";
+export const DIAS_PROGRAMA: { dia: DiaPrograma; nome: string; culto: "sabado_manha" | "quarta" | "domingo_noite" }[] = [
+  { dia: "sabado", nome: "Sábado", culto: "sabado_manha" },
+  { dia: "quarta", nome: "Quarta", culto: "quarta" },
+  { dia: "domingo", nome: "Domingo", culto: "domingo_noite" },
+];
+export const diaDoCulto = (culto: string): DiaPrograma => DIAS_PROGRAMA.find((d) => d.culto === culto)?.dia ?? "sabado";
+export const diaDaEtapa = (e: { dia?: DiaPrograma | null }): DiaPrograma => e.dia ?? "sabado";
+/** Etapas de um culto (sábado, quarta ou domingo) dentro do programa salvo da igreja. */
+export const etapasDoDia = <T extends { dia?: DiaPrograma | null }>(itens: T[], dia: DiaPrograma) => itens.filter((e) => diaDaEtapa(e) === dia);
+
 export interface EtapaCulto {
   id: string;
+  dia?: DiaPrograma | null;
   parte: "escola" | "culto";
   titulo: string;
   horario?: string | null; // "08:50"
@@ -139,4 +152,65 @@ export function modeloPadrao(departamentos: { id: string; nome: string }[]): Eta
     ["culto", "Música de despedida", "11:50", dep("Música")],
   ];
   return linhas.map(([parte, titulo, horario, fonte], i) => ({ id: `e${i + 1}`, parte, titulo, horario, fonte }));
+}
+
+/** "BOAS VINDAS E ORAÇÃO - ES" -> "Boas vindas e oração - ES" (texto todo em maiúsculas vira frase). */
+function frase(t: string): string {
+  const limpo = t.replace(/\s+/g, " ").trim();
+  if (limpo !== limpo.toUpperCase()) return limpo;
+  const PEQUENAS = new Set(["DE", "DA", "DO", "EM", "NO", "NA", "OS", "AS", "AO", "OU", "UM"]);
+  const minusc = limpo
+    .split(" ")
+    .map((p) => (/^[A-ZÀ-Ú]{2}$/.test(p) && !PEQUENAS.has(p) ? p : p.toLowerCase()))
+    .join(" ");
+  return minusc.charAt(0).toUpperCase() + minusc.slice(1);
+}
+
+/** De qual escala vêm as pessoas de uma etapa, pelo nome dela (para o "Colar programa"). */
+export function fonteSugerida(titulo: string, parte: EtapaCulto["parte"], departamentos: { id: string; nome: string }[]): FonteEtapa | null {
+  const t = normalizar(titulo);
+  const dep = (chave: string): FonteEtapa | null => {
+    const d = departamentos.find((x) => normalizar(x.nome).includes(chave));
+    return d ? { tipo: "departamento", departamento_id: d.id } : null;
+  };
+  if (/sermao|pregacao|palavra de deus/.test(t)) return { tipo: "pregacao" };
+  if (/louvor|musica|musical|hino|cantico/.test(t)) return dep("musica");
+  if (/anuncio|aviso/.test(t)) return dep("comunica");
+  if (/infantil|crianca/.test(t)) return dep("crianca");
+  if (/provai|oferta|dizimo|mordomia/.test(t)) return dep("mordomia");
+  if (/saude/.test(t)) return dep("saude");
+  if (/video|sonoplast/.test(t)) return dep("sonoplast");
+  return parte === "escola" ? dep("escola sabatina") : null;
+}
+
+/**
+ * Lê um programa colado, uma etapa por linha: "08:50 Boas vindas e oração".
+ * No sábado, uma linha sem horário com "Escola Sabatina" ou "Culto" muda a
+ * parte (começa na Escola Sabatina); quarta e domingo são só "Culto".
+ */
+export function lerProgramaColado(texto: string, dia: DiaPrograma, departamentos: { id: string; nome: string }[]): EtapaCulto[] {
+  let parte: EtapaCulto["parte"] = dia === "sabado" ? "escola" : "culto";
+  const etapas: EtapaCulto[] = [];
+  for (const linha of texto.split(/\r?\n/)) {
+    const m = /^\s*(\d{1,2})\s*[:hH.]\s*(\d{2})\s*[-–—:]?\s*(.+?)\s*$/.exec(linha);
+    if (!m) {
+      const n = normalizar(linha);
+      if (dia === "sabado" && n.includes("escola sabatina")) parte = "escola";
+      else if (dia === "sabado" && /\bculto\b/.test(n)) parte = "culto";
+      continue;
+    }
+    const hora = Number(m[1]);
+    const minuto = Number(m[2]);
+    if (hora > 23 || minuto > 59) continue;
+    const titulo = frase(m[3]).slice(0, 60);
+    etapas.push({
+      id: `${dia[0]}${etapas.length + 1}`,
+      dia,
+      parte,
+      titulo,
+      horario: `${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`,
+      fonte: fonteSugerida(titulo, parte, departamentos),
+    });
+  }
+  return etapas;
 }
