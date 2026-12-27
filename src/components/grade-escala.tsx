@@ -109,7 +109,7 @@ export function GradeEscala({
                         <b>{p.titulo}</b>
                         {p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5).replace(":", "h").replace("h00", "h")}` : ""}
                         {p.departamento?.nome ? ` · ${p.departamento.nome}` : ""}
-                        <span className="block text-amber-700">Já tem programação neste dia — combine antes de marcar pregação.</span>
+                        <span className="block text-amber-700">Já tem programação neste dia. Combine antes de marcar pregação.</span>
                       </span>
                     </Link>
                   ))}
