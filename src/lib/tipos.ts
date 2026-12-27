@@ -250,3 +250,14 @@ export interface ProvaiEVede {
   titulo: string;
   atualizado_em: string;
 }
+
+/** Uma participação da pessoa logada numa escala (rpc minhas_escalas). */
+export interface MinhaEscala {
+  data: string; // yyyy-MM-dd
+  horario: string | null;
+  titulo: string | null;
+  departamento_id: string;
+  departamento_nome: string;
+  funcao: string | null;
+  resposta: "confirmado" | "recusado" | null;
+}

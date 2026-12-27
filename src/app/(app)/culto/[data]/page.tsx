@@ -22,6 +22,7 @@ import { CabecalhoMes, Moldura } from "@/components/moldura";
 import { hojeISO } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { programacaoOcupaCulto } from "@/lib/pregacao";
+import { meusCompromissos } from "@/lib/minha-escala";
 import type { ProvaiEVede } from "@/lib/tipos";
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
@@ -52,6 +53,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     { data: provai },
     { data: diasJanela },
     { data: pregJanela },
+    meus,
   ] = await Promise.all([
     listarDepartamentos(supabase),
     supabase.from("culto_modelos").select("itens").maybeSingle<{ itens: EtapaCulto[] }>(),
@@ -81,6 +83,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .maybeSingle<Pick<ProvaiEVede, "video_id" | "titulo">>(),
     supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
     supabase.from("escala_pregacao").select("data").not("pregador_nome", "is", null).gte("data", de).lte("data", ate),
+    meusCompromissos(supabase, perfil, data, data),
   ]);
   const dadaPelaProgramacao = (proprias ?? []).find((p) => programacaoOcupaCulto(culto.culto, p, data));
 
@@ -157,6 +160,24 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       </div>
 
       <section className="space-y-3 lg:order-1">
+        <div className="rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-indigo-900">{meus.length ? "Você neste culto" : "Você não está escalado(a) neste culto"}</h2>
+            <Link href="/minha-escala" className="shrink-0 text-xs font-medium text-indigo-700 hover:underline">
+              Minha escala →
+            </Link>
+          </div>
+          {meus.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {meus.map((m, i) => (
+                <li key={i} className="text-sm text-slate-800">
+                  <b>{m.onde}</b>
+                  {m.detalhe && <span className="text-slate-500"> · {m.detalhe}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {culto.culto === "sabado_manha" && podeEditarCulto(perfil) && (
           <div className="flex justify-end">
             <Link

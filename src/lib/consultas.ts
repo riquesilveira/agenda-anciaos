@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Departamento, EscalaDia, MembroDepartamento, Perfil, Pregacao, Programacao, RodizioSemana } from "./tipos";
+import type { Departamento, EscalaDia, MembroDepartamento, MinhaEscala, Perfil, Pregacao, Programacao, RodizioSemana } from "./tipos";
 
 export async function listarDepartamentos(supabase: SupabaseClient) {
   const { data } = await supabase
@@ -140,4 +140,14 @@ export async function escalasVisiveis(
 ): Promise<Set<string> | undefined> {
   if (perfil.papel !== "membro") return undefined;
   return meusMinisterios(supabase, perfil.id);
+}
+
+/**
+ * Escalas em que a pessoa logada está (equipe ligada à conta pelo e-mail ou
+ * WhatsApp; ver migration minhas_escalas). Sem a função no banco, volta vazio.
+ */
+export async function listarMinhasEscalas(supabase: SupabaseClient, de: string, ate: string): Promise<MinhaEscala[]> {
+  const { data, error } = await supabase.rpc("minhas_escalas", { de, ate });
+  if (error) return [];
+  return (data ?? []) as MinhaEscala[];
 }

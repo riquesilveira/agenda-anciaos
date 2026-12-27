@@ -257,3 +257,11 @@ aba Culto, quem o master escolheu (`perfis.edita_culto`, marcado no fim de
 ordem, nome das etapas e de qual escala vêm as pessoas. Ao salvar, as etapas
 ficam em ordem de horário dentro de cada parte. "Voltar ao padrão" recarrega o
 programa sugerido. Sem programa salvo, vale o padrão do 7Líder.
+
+### Minha escala
+`/minha-escala` lista onde a pessoa logada está escalada nos próximos 60 dias
+(escalas dos departamentos e, para anciãos/pastor, os cultos de que são
+responsáveis pela pregação). A conta é ligada ao associado da equipe pelo
+e-mail ou WhatsApp, pela função `minhas_escalas` (security definer; WhatsApp
+repetido entre associados é ignorado). A aba Culto mostra "Você neste culto" e
+a tela inicial, "Suas próximas escalas" (14 dias).
