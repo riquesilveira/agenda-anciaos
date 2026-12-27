@@ -58,12 +58,10 @@ export function FormProgramacao({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="rotulo" htmlFor="hora_inicio">Início</label>
+          <label className="rotulo" htmlFor="hora_inicio">Horário</label>
           <input className="campo" id="hora_inicio" name="hora_inicio" type="time" defaultValue={p?.hora_inicio?.slice(0, 5)} />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="hora_fim">Término</label>
-          <input className="campo" id="hora_fim" name="hora_fim" type="time" defaultValue={p?.hora_fim?.slice(0, 5)} />
+          {/* Sem campo de término; ao editar, mantém o que já existia (ex: calendário importado). */}
+          {p?.hora_fim && <input type="hidden" name="hora_fim" value={p.hora_fim.slice(0, 5)} />}
         </div>
       </div>
 

@@ -11,7 +11,6 @@ import {
 import {
   AlertTriangle,
   AlignLeft,
-  ArrowRight,
   CalendarDays,
   Clock,
   Landmark,
@@ -157,27 +156,11 @@ export function NovoEventoRapido({
             title={maiuscula(dataLonga(aberto.data))}
           />
         </label>
-        <div className="flex items-center gap-2">
-          <label className={`${campo} min-w-0 px-2.5`}>
-            <Clock size={16} className="shrink-0 text-slate-500" />
-            <span className="sr-only">Início</span>
-            <input
-              name="hora_inicio"
-              type="time"
-              className="w-full min-w-0 bg-transparent outline-none"
-            />
-          </label>
-          <ArrowRight size={16} className="shrink-0 text-slate-400" />
-          <label className={`${campo} min-w-0 px-2.5`}>
-            <Clock size={16} className="shrink-0 text-slate-500" />
-            <span className="sr-only">Término</span>
-            <input
-              name="hora_fim"
-              type="time"
-              className="w-full min-w-0 bg-transparent outline-none"
-            />
-          </label>
-        </div>
+        <label className={`${campo} px-2.5`}>
+          <Clock size={16} className="shrink-0 text-slate-500" />
+          <span className="sr-only">Horário</span>
+          <input name="hora_inicio" type="time" className="w-full min-w-0 bg-transparent outline-none" />
+        </label>
         {soLocal ? (
           <input type="hidden" name="origem" value="local" />
         ) : (
