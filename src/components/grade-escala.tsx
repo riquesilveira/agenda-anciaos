@@ -32,7 +32,7 @@ export function GradeEscala({
   rodizio?: Pick<RodizioSemana, "inicio" | "anciaos"> | null;
   /** Programações cujo pregador é escolhido por quem organiza (ocupam o culto fixo do dia). */
   programacoes?: Programacao[];
-  /** Outras programações locais: aparecem em destaque no culto que coincidem, sem tirá-lo da escala. */
+  /** Outras programações locais: destaque na quarta e no domingo (no sábado, só ocupa o culto se escolhe o pregador). */
   avisos?: Programacao[];
 }) {
   const inicio = parseISO(`${mes}-01`);
@@ -97,7 +97,7 @@ export function GradeEscala({
               </span>
               <span className="min-w-0 flex-1 space-y-1 self-center">
                 {avisos
-                  .filter((p) => cultos.some((c) => c.data === d && programacaoOcupaCulto(c.culto, p, d)))
+                  .filter((p) => cultos.some((c) => c.data === d && c.culto !== "sabado_manha" && programacaoOcupaCulto(c.culto, p, d)))
                   .map((p) => (
                     <Link
                       key={`aviso-${p.id}`}
