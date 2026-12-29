@@ -653,6 +653,8 @@ export function QuadroEscala({
               </div>
             </>
           )}
+          {/* Celular (janela) de quem escala: o Provai e Vede do sábado logo no topo (Sonoplastia). */}
+          {folha && podeEditar && provai[aberto] && <CartaoProvai video={provai[aberto]} />}
           {/* Celular (janela) de quem escala: só a equipe e o Confirmar; quem só vê continua vendo a lista. */}
           {!(folha && podeEditar) && (
             <>
