@@ -268,7 +268,8 @@ definer). O mesmo WhatsApp em várias equipes com o mesmo primeiro nome é a mes
 pessoa; em nomes diferentes (número de outra pessoa) é ignorado.
 Sem e-mail nem WhatsApp (o líder só pôs o nome), liga pelo nome e sobrenome
 (primeiro e último nome, sem acento: `nome_e_sobrenome`), desde que nenhuma
-outra conta da igreja tenha o mesmo. Só o primeiro nome ("Joyce") não liga. A aba Culto mostra "Você neste culto" e
+outra conta da igreja tenha o mesmo. Só o primeiro nome ("Bruno") liga se só
+uma conta da igreja tem esse primeiro nome. A aba Culto mostra "Você neste culto" e
 a tela inicial, "Suas próximas escalas" (14 dias).
 
 ### Programa por dia (sábado, quarta, domingo)

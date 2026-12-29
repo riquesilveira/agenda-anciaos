@@ -403,7 +403,7 @@ export function QuadroEscala({
           className="space-y-2 pt-2"
         >
           <input type="hidden" name="departamento_id" value={departamento.id} />
-          <input className="campo" name="nome" placeholder="Nome e sobrenome" required />
+          <input className="campo" name="nome" placeholder="Nome" required />
           <input className="campo" name="whatsapp" placeholder="WhatsApp com DDD (opcional)" inputMode="tel" />
           <input className="campo" name="email" type="email" autoCapitalize="none" placeholder="E-mail para avisos automáticos (opcional)" />
           <CampoDiasDisponiveis />
