@@ -888,9 +888,6 @@ export function QuadroEscala({
           {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
           {podeEditar && membros.length > 0 && (
             <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
-              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                {musica ? "Quem vai no louvor?" : "Quem vai?"} <span className="font-normal normal-case">Toque para escalar ou tirar</span>
-              </p>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {[...membros]
                   .sort((a, b) => Number(podeNoDia(b.dias_disponiveis, aberto)) - Number(podeNoDia(a.dias_disponiveis, aberto)))
