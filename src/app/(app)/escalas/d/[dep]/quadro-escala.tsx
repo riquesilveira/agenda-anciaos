@@ -938,21 +938,39 @@ function CampoMensagemMusical({ valor, podeEditar, onSalvar }: { valor: string; 
   const [texto, setTexto] = useState(valor);
   if (!podeEditar) return <p className="text-sm text-slate-700">{valor || <span className="text-slate-400">Ninguém definido.</span>}</p>;
   return (
-    <input
-      className="campo w-full"
-      value={texto}
-      maxLength={120}
-      placeholder="Nome de quem vai cantar"
-      aria-label="Quem canta a mensagem musical"
-      onChange={(e) => setTexto(e.target.value)}
-      onBlur={() => onSalvar(texto)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-    />
+    <div className="relative">
+      <input
+        className={`campo w-full ${texto ? "pr-10" : ""}`}
+        value={texto}
+        maxLength={120}
+        placeholder="Nome de quem vai cantar"
+        aria-label="Quem canta a mensagem musical"
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => onSalvar(texto)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+      />
+      {texto && (
+        <button
+          type="button"
+          // onMouseDown: tira antes do blur do campo, para não salvar o nome de novo.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setTexto("");
+            onSalvar("");
+          }}
+          aria-label="Tirar quem canta a mensagem musical"
+          title="Tirar"
+          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+        >
+          <X size={16} />
+        </button>
+      )}
+    </div>
   );
 }
 
