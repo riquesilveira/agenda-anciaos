@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dataComemorativa,
   aplicarModelo,
   fotosDosMembros,
   lembreteAssociado,
@@ -211,5 +212,22 @@ describe("marcaODiaNaEscala", () => {
     expect(a("Treinamento Integrado - Londrina")).toBe(false);
     expect(a("PGP - Pastores e Mentores")).toBe(false);
     expect(marcaODiaNaEscala({ origem: "local", titulo: "Encontro de casais" })).toBe(true);
+  });
+});
+
+describe("dataComemorativa", () => {
+  const a = (titulo: string, fonte: string | null = "ANP") => dataComemorativa({ origem: "associacao", titulo, fonte });
+  it("mantém datas e semanas comemorativas", () => {
+    for (const t of ["Dia das Mães", "Dia Mundial do Jovem Adventista", "Semana Santa", "10 Dias de Clamor", "Missão Calebe", "Campori ANP", "Domingo de Páscoa", "13º Sábado - Tudo Começa em Casa"])
+      expect(a(t), t).toBe(true);
+    expect(a("Tiradentes", "Nacional")).toBe(true);
+  });
+  it("tira encontros, treinamentos e o resto do calendário", () => {
+    for (const t of ["Encontro de Líderes MC", "Treinamento Integrado - Londrina", "PAMP", "Curso de Noivos - MGÁ", "Concílio Pastoral", "Formatura Maringá - Novo Tempo"])
+      expect(a(t), t).toBe(false);
+    expect(a("Aniversário Maringá", "Nacional")).toBe(false);
+  });
+  it("programação da própria igreja aparece sempre", () => {
+    expect(dataComemorativa({ origem: "local", titulo: "Quarta de poder" })).toBe(true);
   });
 });

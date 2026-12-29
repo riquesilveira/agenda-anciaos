@@ -283,3 +283,16 @@ const REUNIAO_DE_LIDERES =
 export function marcaODiaNaEscala(p: { origem: string; titulo: string }): boolean {
   return p.origem !== "associacao" || !REUNIAO_DE_LIDERES.test(p.titulo);
 }
+
+/**
+ * Escala da Música: do calendário da Associação, só datas comemorativas e "dia/semana de"
+ * (Páscoa, Dia das Mães, Semana Santa, 10 Dias de Clamor, Missão Calebe, Campori, feriados).
+ * As programações da própria igreja aparecem sempre. O resto fica só na aba Programações.
+ */
+const DATA_COMEMORATIVA =
+  /^(dias?|s[aá]bado|semana|domingo|\d+\s*dias|\d+º\s*s[aá]bado)\b|calebe|campori|p[aá]scoa|paix[aã]o|natal|tiradentes|carnaval|santa convoca[cç][aã]o/i;
+export function dataComemorativa(p: { origem: string; titulo: string; fonte?: string | null }): boolean {
+  if (p.origem !== "associacao") return true;
+  if (REUNIAO_DE_LIDERES.test(p.titulo) || /anivers[aá]rio/i.test(p.titulo)) return false;
+  return p.fonte?.toLowerCase() === "nacional" || DATA_COMEMORATIVA.test(p.titulo.trim());
+}
