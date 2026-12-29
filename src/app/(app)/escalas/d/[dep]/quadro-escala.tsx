@@ -534,7 +534,7 @@ export function QuadroEscala({
                           {(musica
                             ? ([
                                 ["Louvor", pessoas.filter((p) => daArea(p, "louvor"))],
-                                ["Mensagem", pessoas.filter((p) => daArea(p, "mensagem"))],
+                                ["Mensagem Musical:", pessoas.filter((p) => daArea(p, "mensagem"))],
                               ] as const)
                             : ([[null, pessoas]] as const)
                           )
@@ -581,7 +581,7 @@ export function QuadroEscala({
                       )}
                       {musica && mensagemDoDia(data) && (
                         <span className="block truncate text-sm text-slate-700">
-                          <span className="mr-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Mensagem</span>
+                          <span className="mr-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Mensagem Musical:</span>
                           {mensagemDoDia(data)}
                         </span>
                       )}
