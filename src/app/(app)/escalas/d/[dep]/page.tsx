@@ -20,6 +20,7 @@ import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/li
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { exigirPerfil } from "@/lib/sessao";
 import { QuadroEscala } from "./quadro-escala";
+import { ehMusica } from "@/lib/culto";
 import { URL_SITE } from "@/lib/url";
 
 export default async function EscalaDepartamento({
@@ -84,7 +85,8 @@ export default async function EscalaDepartamento({
   const dias = diasPeriodo.filter((d) => d.data.startsWith(mes));
   // Programações do dia (da igreja, do distrito e da Associação, como Dia do Desbravador):
   // aparecem em destaque para o líder escalar de acordo com o dia.
-  const programacoesLocais = programacoesMes.filter(marcaODiaNaEscala);
+  // Por enquanto só na escala da Música.
+  const programacoesLocais = ehMusica(departamento.nome) ? programacoesMes.filter(marcaODiaNaEscala) : [];
 
   const podeEditar = podeEditarProgramacao(perfil, { departamento_id: dep }, departamentos);
   const editaveis = new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id));
