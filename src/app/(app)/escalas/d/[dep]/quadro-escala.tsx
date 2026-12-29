@@ -645,6 +645,13 @@ export function QuadroEscala({
           )}
           {/* Celular (janela) de quem escala: o Provai e Vede do sábado logo no topo (Sonoplastia). */}
           {folha && podeEditar && provai[aberto] && <CartaoProvai video={provai[aberto]} />}
+          {/* Música no celular: a mensagem musical (nome de fora) logo acima da equipe. */}
+          {folha && podeEditar && musica && (
+            <div className="space-y-1.5 rounded-xl p-2 ring-1 ring-slate-200">
+              <p className="text-sm font-semibold text-slate-800">Mensagem musical</p>
+              <CampoMensagemMusical key={aberto} valor={mensagemDoDia(aberto) ?? ""} podeEditar onSalvar={(nome) => salvarMensagem(aberto, nome)} />
+            </div>
+          )}
           {/* Celular (janela) de quem escala: só a equipe e o Confirmar; quem só vê continua vendo a lista. */}
           {!(folha && podeEditar) && (
             <>
