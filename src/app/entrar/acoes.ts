@@ -61,13 +61,17 @@ export async function entrarPeloLink(form: FormData): Promise<EstadoEntrada> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const senha = String(form.get("senha") ?? "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erro: "E-mail inválido." };
-  if (senha.length < 6) return { erro: "A senha precisa ter pelo menos 6 caracteres." };
+  if (senha.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };
 
   const db = supabaseAdmin();
   const criado = await db.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { nome } });
   if (criado.error || !criado.data.user) {
     if (/registered|exists/i.test(criado.error?.message ?? "")) {
       return { erro: "Este e-mail já tem conta. Use a tela de login (ou “Esqueci a senha”)." };
+    }
+    // Mostra o motivo em vez do erro genérico (o Supabase exige 8+ caracteres).
+    if (/password/i.test(criado.error?.message ?? "") || criado.error?.name === "AuthWeakPasswordError") {
+      return { erro: "Senha fraca: use pelo menos 8 caracteres." };
     }
     console.error("Entrada pelo link: falha ao criar usuário", criado.error);
     return { erro: "Não foi possível criar sua conta. Tente de novo." };

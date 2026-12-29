@@ -408,7 +408,7 @@ export function FormEntrada({
             </label>
             <CampoSenha id="senha" name="senha" autoComplete="new-password" />
             <p className="mt-1 text-xs text-slate-500">
-              Pelo menos 6 caracteres.
+              Pelo menos 8 caracteres.
             </p>
           </div>
         </>
