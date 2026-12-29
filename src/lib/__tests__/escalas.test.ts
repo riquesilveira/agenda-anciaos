@@ -9,7 +9,7 @@ import {
   mensagemLinkLembretes,
   quandoE,
   responsaveisDoDepartamento,
-  textoEscalaWhatsapp, avisoDoDia, avisoEscalado, contasDosAssociados } from "../escalas";
+  textoEscalaWhatsapp, avisoDoDia, avisoEscalado, contasDosAssociados, marcaODiaNaEscala } from "../escalas";
 
 it("quandoE", () => {
   expect(quandoE("2026-12-05", "2026-12-05")).toBe("hoje");
@@ -197,5 +197,19 @@ describe("avisoDoDia", () => {
     });
     expect(n.titulo).toBe("Hoje você está na escala de Música");
     expect(n.corpo).toBe("Culto de oração · às 19h30 · Violão. Bom trabalho!");
+  });
+});
+
+describe("marcaODiaNaEscala", () => {
+  it("mostra dias especiais e esconde reuniões de líderes da Associação", () => {
+    const a = (titulo: string) => marcaODiaNaEscala({ origem: "associacao", titulo });
+    expect(a("Dia Mundial do Jovem Adventista")).toBe(true);
+    expect(a("Dia do Desbravador")).toBe(true);
+    expect(a("Missão Calebe")).toBe(true);
+    expect(a("Encontro de Líderes MM (Distritais e Coordenadoras)")).toBe(false);
+    expect(a("Concílio MJA e Comunicação")).toBe(false);
+    expect(a("Treinamento Integrado - Londrina")).toBe(false);
+    expect(a("PGP - Pastores e Mentores")).toBe(false);
+    expect(marcaODiaNaEscala({ origem: "local", titulo: "Encontro de casais" })).toBe(true);
   });
 });

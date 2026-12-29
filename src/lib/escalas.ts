@@ -271,3 +271,15 @@ export function avisoDoDia(opcoes: {
     tag: `hoje-${departamento.id}-${dia.data}`,
   };
 }
+
+/**
+ * Programação que muda o culto do dia (Dia do Desbravador, Dia Mundial do
+ * Jovem, Quarta do Poder…) e por isso aparece em destaque na escala dos
+ * departamentos. Da igreja e do distrito: sempre. Da Associação: não as
+ * reuniões e treinamentos de líderes, que não mexem no culto.
+ */
+const REUNIAO_DE_LIDERES =
+  /encontro|treinamento|conc[ií]lio|reuni[aã]o|plant[aã]o|pastores|l[ií]deres|distritais|diretoria|colportor|convenç[aã]o|retorno das f[eé]rias|\bPGP\b|\bPAMP\b/i;
+export function marcaODiaNaEscala(p: { origem: string; titulo: string }): boolean {
+  return p.origem !== "associacao" || !REUNIAO_DE_LIDERES.test(p.titulo);
+}

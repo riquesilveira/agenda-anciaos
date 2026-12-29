@@ -14,7 +14,7 @@ import {
   temEscalaPregacao,
 } from "@/lib/consultas";
 import { hojeISO, horaCurta, maiuscula, nomeDoMes, mesPermitido } from "@/lib/datas";
-import { fotosDosMembros, textoEscalaWhatsapp } from "@/lib/escalas";
+import { fotosDosMembros, marcaODiaNaEscala, textoEscalaWhatsapp } from "@/lib/escalas";
 import { MESES_AUTOMATICA, mesesSeguintes } from "@/lib/sorteio";
 import { departamentosQueLidera, ehLideranca, podeEditarProgramacao } from "@/lib/permissoes";
 import { ultimoDiaDoMes } from "@/lib/resumo";
@@ -75,8 +75,9 @@ export default async function EscalaDepartamento({
     pessoas: (d.pessoas ?? []).map((p) => ({ ...p, membro: p.membro ? comFoto(p.membro) : p.membro })),
   }));
   const dias = diasPeriodo.filter((d) => d.data.startsWith(mes));
-  // Só as programações da igreja local, para o líder saber quando vai precisar de gente.
-  const programacoesLocais = programacoesMes.filter((p) => p.origem === "local");
+  // Programações do dia (da igreja, do distrito e da Associação, como Dia do Desbravador):
+  // aparecem em destaque para o líder escalar de acordo com o dia.
+  const programacoesLocais = programacoesMes.filter(marcaODiaNaEscala);
 
   const podeEditar = podeEditarProgramacao(perfil, { departamento_id: dep }, departamentos);
   const editaveis = new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id));

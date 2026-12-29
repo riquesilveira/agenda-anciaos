@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Bell, BellPlus, Check, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Bell, BellPlus, CalendarClock, Check, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
@@ -477,11 +477,25 @@ export function QuadroEscala({
                         <span className="text-lg leading-6 font-bold">{format(dt, "d")}</span>
                       </span>
                       <span className="min-w-0 flex-1 space-y-1 self-center">
-                        {(infoDia || eventos.length > 0) && (
+                        {eventos.length > 0 && (
+                          <span className="flex flex-wrap gap-1">
+                            {eventos.map((e) => (
+                              <span
+                                key={e.id}
+                                className="inline-flex max-w-full items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200"
+                              >
+                                <CalendarClock size={12} className="shrink-0 text-amber-600" />
+                                <span className="truncate">
+                                  {e.titulo}
+                                  {e.hora_inicio ? ` · ${horaCurta(e.hora_inicio)}` : ""}
+                                </span>
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                        {infoDia && (
                           <span className="block truncate text-xs text-slate-500">
-                            {infoDia && [infoDia.titulo, infoDia.horario ? horaCurta(infoDia.horario) : null].filter(Boolean).join(" · ")}
-                            {infoDia && eventos.length > 0 && " · "}
-                            {eventos.length > 0 && <span className="text-sky-700">Na igreja: {eventos.map((e) => e.titulo).join(", ")}</span>}
+                            {[infoDia.titulo, infoDia.horario ? horaCurta(infoDia.horario) : null].filter(Boolean).join(" · ")}
                           </span>
                         )}
                         {pessoas.length ? (
@@ -642,14 +656,14 @@ export function QuadroEscala({
               })()}
 
               {eventosDoDia(aberto).length > 0 && (
-                <div className="space-y-1 rounded-lg border border-sky-100 bg-sky-50/60 p-2">
-                  <p className="text-[11px] font-semibold tracking-wide text-sky-800 uppercase">Na igreja neste dia</p>
+                <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2">
+                  <p className="text-[11px] font-semibold tracking-wide text-amber-800 uppercase">Programação neste dia</p>
                   {eventosDoDia(aberto).map((e) => (
-                    <Link key={e.id} href={`/programacoes/${e.id}`} className="block text-sm text-sky-900 hover:underline">
+                    <Link key={e.id} href={`/programacoes/${e.id}`} className="block text-sm text-amber-900 hover:underline">
                       {e.hora_inicio && <b>{horaCurta(e.hora_inicio)} </b>}
                       {e.titulo}
-                      {e.departamento?.sigla && <span className="ml-1 text-xs text-sky-700">({e.departamento.sigla})</span>}
-                      {e.local && <span className="text-xs text-sky-700"> · {e.local}</span>}
+                      {e.departamento?.sigla && <span className="ml-1 text-xs text-amber-700">({e.departamento.sigla})</span>}
+                      {e.local && <span className="text-xs text-amber-700"> · {e.local}</span>}
                     </Link>
                   ))}
                 </div>
