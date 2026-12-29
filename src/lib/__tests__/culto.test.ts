@@ -30,7 +30,7 @@ describe("programa do culto", () => {
         pregador: { nome: "Pr. João", tema: "Esperança" },
       },
     );
-    expect(m[0].pessoas.map((p) => p.nome)).toEqual(["Ana", "Bia"]);
+    expect(m[0].pessoas.map((p) => p.nome)).toEqual(["Ana"]); // quem canta a mensagem musical não entra no louvor
     expect(m[1].pessoas.map((p) => p.nome)).toEqual(["Bia"]);
     expect(m[2].pessoas).toEqual([{ nome: "Pr. João", funcao: "Esperança" }]);
     expect(m[3]).toMatchObject({ semNinguem: true, origem: "Escola Sabatina" });
@@ -116,5 +116,21 @@ describe("horarioDoCulto", () => {
   it("modeloDoDia põe o início na primeira etapa", () => {
     expect(modeloDoDia([{ id: "mus", nome: "Música" }], "19:00")[0].horario).toBe("19:00");
     expect(modeloDoDia([], "20:00")[0]).toMatchObject({ titulo: "Pregação", horario: "20:00" });
+  });
+});
+
+describe("Equipe de Louvor x Mensagem musical", () => {
+  it("separa quem canta a mensagem musical do louvor", () => {
+    const fonte = { tipo: "departamento" as const, departamento_id: "mus" };
+    const etapas = [
+      { id: "a", parte: "culto" as const, titulo: "Louvor 1", fonte },
+      { id: "b", parte: "culto" as const, titulo: "Mensagem musical", fonte },
+    ];
+    const r = montarPrograma(etapas, {
+      escalas: new Map([["mus", [{ nome: "Ana", funcao: null }, { nome: "Bia", funcao: "Mensagem musical" }]]]),
+      nomeDepartamento: new Map([["mus", "Música"]]),
+    });
+    expect(r[0].pessoas.map((p) => p.nome)).toEqual(["Ana"]);
+    expect(r[1].pessoas.map((p) => p.nome)).toEqual(["Bia"]);
   });
 });

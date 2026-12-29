@@ -11,24 +11,14 @@ import { DeslizarMes } from "@/components/deslizar-mes";
 import { Moldura } from "@/components/moldura";
 import { dataLonga, fimDe, horaCurta, maiuscula } from "@/lib/datas";
 import { mensagemAvisoEscala, mensagemLinkLembretes } from "@/lib/escalas";
+import { FUNCAO_MENSAGEM, ehMensagemMusical, ehMusica } from "@/lib/culto";
 import { linkWhatsapp } from "@/lib/resumo";
 import type { EscalaDia, EscalaDiaPessoa, MembroDepartamento, Programacao } from "@/lib/tipos";
-import {
-  adicionarMembro,
-  editarMembro,
-  avisoPessoa,
-  escalarNaData,
-  excluirDiaEscala,
-  removerMembro,
-  removerPessoaDia,
-  trocarPessoaDia,
-} from "../../../acoes";
+import { adicionarMembro, editarMembro, avisoPessoa, escalarNaData, excluirDiaEscala, removerMembro, removerPessoaDia, trocarPessoaDia } from "../../../acoes";
 import { FormDia } from "./form-dia";
 import { EscalaAutomatica } from "./escala-automatica";
 import { CampoDiasDisponiveis, resumoDias } from "./dias-disponiveis";
 import { podeNoDia } from "@/lib/sorteio";
-
-
 
 /**
  * Escala de um departamento: equipe de um lado e o calendário do mês.
@@ -77,6 +67,11 @@ export function QuadroEscala({
   const router = useRouter();
   const [dias, setDias] = useState(diasIniciais);
   const [selecionado, setSelecionado] = useState<string | null>(null);
+  // Música: cada dia tem a Equipe de Louvor e a Mensagem musical; tocar num nome escala na área escolhida.
+  const musica = ehMusica(departamento.nome);
+  const [area, setArea] = useState<"louvor" | "mensagem">("louvor");
+  const funcaoDaArea = musica && area === "mensagem" ? FUNCAO_MENSAGEM : null;
+  const daArea = (p: { funcao: string | null }, a: "louvor" | "mensagem") => ehMensagemMusical(p.funcao) === (a === "mensagem");
   const [alvo, setAlvo] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(() => {
     if (diaInicial?.startsWith(mes)) return diaInicial;
@@ -96,9 +91,7 @@ export function QuadroEscala({
 
   const grade = useMemo(() => {
     const inicio = parseISO(`${mes}-01`);
-    return eachDayOfInterval({ start: startOfWeek(startOfMonth(inicio)), end: endOfWeek(endOfMonth(inicio)) }).map((d) =>
-      format(d, "yyyy-MM-dd"),
-    );
+    return eachDayOfInterval({ start: startOfWeek(startOfMonth(inicio)), end: endOfWeek(endOfMonth(inicio)) }).map((d) => format(d, "yyyy-MM-dd"));
   }, [mes]);
   const porData = useMemo(() => {
     const mapa = new Map<string, EscalaDia[]>();
@@ -107,11 +100,9 @@ export function QuadroEscala({
   }, [dias]);
   const pessoasDoDia = (data: string) => (porData.get(data) ?? []).flatMap((d) => d.pessoas ?? []);
   const eventosDoDia = (data: string) =>
-    programacoes
-      .filter((p) => p.data <= data && fimDe(p) >= data)
-      .sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
+    programacoes.filter((p) => p.data <= data && fimDe(p) >= data).sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
 
-  function escalar(data: string, membroId: string) {
+  function escalar(data: string, membroId: string, funcao: string | null = funcaoDaArea) {
     const membro = membroPorId.get(membroId);
     if (!membro) return;
     setSelecionado(null);
@@ -119,20 +110,31 @@ export function QuadroEscala({
     const tmpPessoa = `tmp-${Date.now()}`;
     const existente = porData.get(data)?.[0];
     const tmpDia = existente?.id ?? `tmp-dia-${data}`;
-    const pessoa: EscalaDiaPessoa = { id: tmpPessoa, escala_dia_id: tmpDia, membro_id: membroId, funcao: null, avisado_em: null, ordem: 999, resposta: null, respondido_em: null, lembrete_enviado_em: null, conta_avisada_em: null, created_at: new Date().toISOString(), membro };
+    const pessoa: EscalaDiaPessoa = {
+      id: tmpPessoa,
+      escala_dia_id: tmpDia,
+      membro_id: membroId,
+      funcao,
+      avisado_em: null,
+      ordem: 999,
+      resposta: null,
+      respondido_em: null,
+      lembrete_enviado_em: null,
+      conta_avisada_em: null,
+      created_at: new Date().toISOString(),
+      membro,
+    };
     setDias((ds) =>
       existente
         ? ds.map((d) => (d.id === existente.id ? { ...d, pessoas: [...(d.pessoas ?? []), pessoa] } : d))
         : [...ds, { id: tmpDia, departamento_id: departamento.id, data, horario: null, titulo: null, observacao: null, pessoas: [pessoa] }],
     );
     iniciar(async () => {
-      const r = await escalarNaData(departamento.id, data, membroId);
+      const r = await escalarNaData(departamento.id, data, membroId, funcao);
       if (r.erro || !r.diaId || !r.pessoaId) {
         setErro(r.erro ?? "Não foi possível escalar.");
         setDias((ds) =>
-          ds
-            .map((d) => ({ ...d, pessoas: (d.pessoas ?? []).filter((p) => p.id !== tmpPessoa) }))
-            .filter((d) => !(d.id === tmpDia && !existente)),
+          ds.map((d) => ({ ...d, pessoas: (d.pessoas ?? []).filter((p) => p.id !== tmpPessoa) })).filter((d) => !(d.id === tmpDia && !existente)),
         );
         return;
       }
@@ -171,13 +173,11 @@ export function QuadroEscala({
     if (!pessoaId.startsWith("tmp-")) iniciar(() => removerPessoaDia(pessoaId));
   }
 
-  const diasAbertos = aberto ? porData.get(aberto) ?? [] : [];
+  const diasAbertos = aberto ? (porData.get(aberto) ?? []) : [];
   const automatico = (p: EscalaDiaPessoa) => Boolean((p.membro ?? membroPorId.get(p.membro_id))?.lembretes_ativos_em);
   // Quem já respondeu, já foi avisado ou vai receber o lembrete automático não precisa de WhatsApp.
   const pendentesDe = (data: string) =>
-    pessoasDoDia(data).filter(
-      (p) => !p.avisado_em && !p.resposta && !p.id.startsWith("tmp-") && !(automatico(p) && data > hoje),
-    );
+    pessoasDoDia(data).filter((p) => !p.avisado_em && !p.resposta && !p.id.startsWith("tmp-") && !(automatico(p) && data > hoje));
   const amanha = format(new Date(parseISO(hoje).getTime() + 86_400_000), "yyyy-MM-dd");
   const atalhos = [
     { data: hoje, rotulo: "Hoje" },
@@ -229,155 +229,166 @@ export function QuadroEscala({
   // com Escalar (no dia aberto), lembrete, editar e remover.
   const equipe = (modo: "lateral" | "lista") => (
     <>
-            <div>
-              <h2 className="font-semibold">Equipe de {departamento.nome}</h2>
-              <p className="text-xs text-slate-500">
-                {modo === "lateral" ? (
-                  "Arraste um nome até o dia."
-                ) : (
-                  "Toque num dia para escalar."
-                )}
-              </p>
-            </div>
-            <ul className={modo === "lateral" ? "flex flex-col gap-2" : "divide-y divide-slate-100"}>
-              {membros.map((m) =>
-                editandoMembro === m.id ? (
-                <li key={m.id} className="w-full">
-                  <form
-                    // onSubmit (e não action=) para não apagar o que foi digitado se der erro
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const r = await editarMembro(new FormData(e.currentTarget));
-                      if (r.erro) return setErroMembro(r.erro);
-                      setErroMembro("");
+      <div>
+        <h2 className="font-semibold">Equipe de {departamento.nome}</h2>
+        <p className="text-xs text-slate-500">{modo === "lateral" ? "Arraste um nome até o dia." : "Toque num dia para escalar."}</p>
+      </div>
+      <ul className={modo === "lateral" ? "flex flex-col gap-2" : "divide-y divide-slate-100"}>
+        {membros.map((m) =>
+          editandoMembro === m.id ? (
+            <li key={m.id} className="w-full">
+              <form
+                // onSubmit (e não action=) para não apagar o que foi digitado se der erro
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const r = await editarMembro(new FormData(e.currentTarget));
+                  if (r.erro) return setErroMembro(r.erro);
+                  setErroMembro("");
+                  setEditandoMembro(null);
+                  router.refresh();
+                }}
+                className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-2"
+              >
+                <input type="hidden" name="id" value={m.id} />
+                <label className="block text-xs font-medium text-slate-600">
+                  Nome
+                  <input className="campo mt-0.5" name="nome" defaultValue={m.nome} required autoFocus />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  WhatsApp
+                  <input className="campo mt-0.5" name="whatsapp" defaultValue={m.whatsapp ?? ""} inputMode="tel" placeholder="(opcional)" />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  E-mail <span className="font-normal text-slate-400">(avisos automáticos)</span>
+                  <input className="campo mt-0.5" name="email" type="email" defaultValue={m.email ?? ""} autoCapitalize="none" placeholder="(opcional)" />
+                </label>
+                <CampoDiasDisponiveis padrao={m.dias_disponiveis} />
+                {erroMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
+                <div className="flex gap-2">
+                  <button className="botao flex-1 py-1.5">Salvar</button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setEditandoMembro(null);
-                      router.refresh();
+                      setErroMembro("");
                     }}
-                    className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-2"
+                    className="botao-secundario flex-1 py-1.5"
                   >
-                    <input type="hidden" name="id" value={m.id} />
-                    <label className="block text-xs font-medium text-slate-600">
-                      Nome
-                      <input className="campo mt-0.5" name="nome" defaultValue={m.nome} required autoFocus />
-                    </label>
-                    <label className="block text-xs font-medium text-slate-600">
-                      WhatsApp
-                      <input className="campo mt-0.5" name="whatsapp" defaultValue={m.whatsapp ?? ""} inputMode="tel" placeholder="(opcional)" />
-                    </label>
-                    <label className="block text-xs font-medium text-slate-600">
-                      E-mail <span className="font-normal text-slate-400">(avisos automáticos)</span>
-                      <input className="campo mt-0.5" name="email" type="email" defaultValue={m.email ?? ""} autoCapitalize="none" placeholder="(opcional)" />
-                    </label>
-                    <CampoDiasDisponiveis padrao={m.dias_disponiveis} />
-                    {erroMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
-                    <div className="flex gap-2">
-                      <button className="botao flex-1 py-1.5">Salvar</button>
-                      <button type="button" onClick={() => { setEditandoMembro(null); setErroMembro(""); }} className="botao-secundario flex-1 py-1.5">
-                        Cancelar
-                      </button>
-                    </div>
-                  </form>
-                </li>
-                ) : modo === "lista" ? (
-                <li key={m.id} className="flex items-center gap-2 py-2">
-                  <Avatar nome={m.nome} foto={m.foto_url} tamanho={34} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-slate-800">{m.nome}</span>
-                    {resumoDias(m.dias_disponiveis) && <span className="block text-[11px] text-slate-500">{resumoDias(m.dias_disponiveis)}</span>}
-                  </span>
-                  <button type="button" onClick={() => setEditandoMembro(m.id)} aria-label={`Editar ${m.nome}`} className="rounded-lg p-2 text-slate-400">
-                    <Pencil size={16} />
+                    Cancelar
                   </button>
-                  <form action={removerMembro}>
-                    <input type="hidden" name="id" value={m.id} />
-                    <BotaoConfirmar mensagem={`Tirar ${m.nome} da equipe? Ele continua nas escalas já feitas.`} rotulo={`Tirar ${m.nome}`} className="rounded-lg p-2 text-slate-400 hover:text-red-600">
-                      <X size={16} />
-                    </BotaoConfirmar>
-                  </form>
-                </li>
-                ) : (
-                <li key={m.id} className="group flex items-center gap-1">
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", m.id);
-                      e.dataTransfer.effectAllowed = "copy";
-                    }}
-                    onClick={() => setSelecionado((s) => (s === m.id ? null : m.id))}
-                    className={`flex flex-1 cursor-grab items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-sm transition active:cursor-grabbing ${
-                      selecionado === m.id
-                        ? "border-indigo-600 bg-indigo-600 text-white shadow"
-                        : "border-slate-300 bg-white text-slate-700 hover:border-indigo-400"
-                    }`}
-                  >
-                    <Avatar nome={m.nome} foto={m.foto_url} tamanho={22} />
-                    {m.nome}
-                    <GripVertical size={14} className="ml-auto opacity-30" />
-                  </button>
-                  <a
-                    href={linkWhatsapp(m.whatsapp, mensagemLinkLembretes(m.nome, departamento.nome, `${urlBase}/m/${m.token}`))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={m.lembretes_ativos_em ? "Lembretes automáticos ativados (toque para reenviar o link)" : "Enviar o link dos lembretes automáticos"}
-                    aria-label={`Link de lembretes de ${m.nome}`}
-                    className={`rounded p-1 ${m.lembretes_ativos_em ? "text-emerald-600" : "text-slate-400 hover:text-indigo-600"}`}
-                  >
-                    {m.lembretes_ativos_em ? <Bell size={14} fill="currentColor" /> : <BellPlus size={14} />}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setEditandoMembro(m.id)}
-                    title={`Editar ${m.nome}`}
-                    aria-label={`Editar ${m.nome}`}
-                    className="rounded p-1 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-indigo-600"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <form action={removerMembro} className="opacity-0 group-hover:opacity-100">
-                    <input type="hidden" name="id" value={m.id} />
-                    <BotaoConfirmar mensagem={`Tirar ${m.nome} da equipe? Ele continua nas escalas já feitas.`} rotulo={`Tirar ${m.nome}`} className="rounded p-1 text-slate-400 hover:text-red-600">
-                      <X size={14} />
-                    </BotaoConfirmar>
-                  </form>
-                </li>
-                ),
-              )}
-              {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
-            </ul>
-            {modo === "lateral" && membros.length > 0 && (
-              <p className="text-[11px] leading-snug text-slate-500">
-                <BellPlus size={12} className="inline" /> envia ao associado o link para receber lembretes automáticos.{" "}
-                <Bell size={12} className="inline text-emerald-600" fill="currentColor" /> = já ativou.
-              </p>
-            )}
-            <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
-              <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:bg-white group-open:text-slate-600 group-open:shadow-none group-open:ring-1 group-open:ring-slate-200 [&::-webkit-details-marker]:hidden">
-                <Plus size={18} className="transition group-open:rotate-45" />
-                <span className="group-open:hidden">Adicionar associado</span>
-                <span className="hidden group-open:inline">Fechar</span>
-              </summary>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const formulario = e.currentTarget;
-                const r = await adicionarMembro(new FormData(formulario));
-                if (r.erro) return setErroMembro(r.erro);
-                setErroMembro("");
-                formulario.reset();
-                router.refresh();
-              }}
-              className="space-y-2 pt-2"
-            >
-              <input type="hidden" name="departamento_id" value={departamento.id} />
-              <input className="campo" name="nome" placeholder="Nome" required />
-              <input className="campo" name="whatsapp" placeholder="WhatsApp com DDD (opcional)" inputMode="tel" />
-              <input className="campo" name="email" type="email" autoCapitalize="none" placeholder="E-mail para avisos automáticos (opcional)" />
-              <CampoDiasDisponiveis />
-              {erroMembro && !editandoMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
-              <button className="botao w-full bg-emerald-600 py-2.5 hover:bg-emerald-700"><Plus size={18} /> Adicionar à equipe</button>
-            </form>
-            </details>
+                </div>
+              </form>
+            </li>
+          ) : modo === "lista" ? (
+            <li key={m.id} className="flex items-center gap-2 py-2">
+              <Avatar nome={m.nome} foto={m.foto_url} tamanho={34} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-slate-800">{m.nome}</span>
+                {resumoDias(m.dias_disponiveis) && <span className="block text-[11px] text-slate-500">{resumoDias(m.dias_disponiveis)}</span>}
+              </span>
+              <button type="button" onClick={() => setEditandoMembro(m.id)} aria-label={`Editar ${m.nome}`} className="rounded-lg p-2 text-slate-400">
+                <Pencil size={16} />
+              </button>
+              <form action={removerMembro}>
+                <input type="hidden" name="id" value={m.id} />
+                <BotaoConfirmar
+                  mensagem={`Tirar ${m.nome} da equipe? Ele continua nas escalas já feitas.`}
+                  rotulo={`Tirar ${m.nome}`}
+                  className="rounded-lg p-2 text-slate-400 hover:text-red-600"
+                >
+                  <X size={16} />
+                </BotaoConfirmar>
+              </form>
+            </li>
+          ) : (
+            <li key={m.id} className="group flex items-center gap-1">
+              <button
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", m.id);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onClick={() => setSelecionado((s) => (s === m.id ? null : m.id))}
+                className={`flex flex-1 cursor-grab items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-sm transition active:cursor-grabbing ${
+                  selecionado === m.id
+                    ? "border-indigo-600 bg-indigo-600 text-white shadow"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-indigo-400"
+                }`}
+              >
+                <Avatar nome={m.nome} foto={m.foto_url} tamanho={22} />
+                {m.nome}
+                <GripVertical size={14} className="ml-auto opacity-30" />
+              </button>
+              <a
+                href={linkWhatsapp(m.whatsapp, mensagemLinkLembretes(m.nome, departamento.nome, `${urlBase}/m/${m.token}`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={m.lembretes_ativos_em ? "Lembretes automáticos ativados (toque para reenviar o link)" : "Enviar o link dos lembretes automáticos"}
+                aria-label={`Link de lembretes de ${m.nome}`}
+                className={`rounded p-1 ${m.lembretes_ativos_em ? "text-emerald-600" : "text-slate-400 hover:text-indigo-600"}`}
+              >
+                {m.lembretes_ativos_em ? <Bell size={14} fill="currentColor" /> : <BellPlus size={14} />}
+              </a>
+              <button
+                type="button"
+                onClick={() => setEditandoMembro(m.id)}
+                title={`Editar ${m.nome}`}
+                aria-label={`Editar ${m.nome}`}
+                className="rounded p-1 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-indigo-600"
+              >
+                <Pencil size={14} />
+              </button>
+              <form action={removerMembro} className="opacity-0 group-hover:opacity-100">
+                <input type="hidden" name="id" value={m.id} />
+                <BotaoConfirmar
+                  mensagem={`Tirar ${m.nome} da equipe? Ele continua nas escalas já feitas.`}
+                  rotulo={`Tirar ${m.nome}`}
+                  className="rounded p-1 text-slate-400 hover:text-red-600"
+                >
+                  <X size={14} />
+                </BotaoConfirmar>
+              </form>
+            </li>
+          ),
+        )}
+        {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
+      </ul>
+      {modo === "lateral" && membros.length > 0 && (
+        <p className="text-[11px] leading-snug text-slate-500">
+          <BellPlus size={12} className="inline" /> envia ao associado o link para receber lembretes automáticos.{" "}
+          <Bell size={12} className="inline text-emerald-600" fill="currentColor" /> = já ativou.
+        </p>
+      )}
+      <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
+        <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:bg-white group-open:text-slate-600 group-open:shadow-none group-open:ring-1 group-open:ring-slate-200 [&::-webkit-details-marker]:hidden">
+          <Plus size={18} className="transition group-open:rotate-45" />
+          <span className="group-open:hidden">Adicionar associado</span>
+          <span className="hidden group-open:inline">Fechar</span>
+        </summary>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const formulario = e.currentTarget;
+            const r = await adicionarMembro(new FormData(formulario));
+            if (r.erro) return setErroMembro(r.erro);
+            setErroMembro("");
+            formulario.reset();
+            router.refresh();
+          }}
+          className="space-y-2 pt-2"
+        >
+          <input type="hidden" name="departamento_id" value={departamento.id} />
+          <input className="campo" name="nome" placeholder="Nome" required />
+          <input className="campo" name="whatsapp" placeholder="WhatsApp com DDD (opcional)" inputMode="tel" />
+          <input className="campo" name="email" type="email" autoCapitalize="none" placeholder="E-mail para avisos automáticos (opcional)" />
+          <CampoDiasDisponiveis />
+          {erroMembro && !editandoMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
+          <button className="botao w-full bg-emerald-600 py-2.5 hover:bg-emerald-700">
+            <Plus size={18} /> Adicionar à equipe
+          </button>
+        </form>
+      </details>
     </>
   );
 
@@ -393,7 +404,9 @@ export function QuadroEscala({
       {erro && (
         <p className="flex items-center justify-between rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {erro}
-          <button onClick={() => setErro("")} aria-label="Fechar"><X size={16} /></button>
+          <button onClick={() => setErro("")} aria-label="Fechar">
+            <X size={16} />
+          </button>
         </p>
       )}
 
@@ -406,186 +419,205 @@ export function QuadroEscala({
           </div>
         )}
         {!podeEditar && compartilhar && <div className="px-4 pb-3 lg:hidden">{compartilhar}</div>}
-          {podeEditar && atalhos.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-4 pb-3 sm:px-5">
-              {atalhos.map((a) => (
-                <button
-                  key={a.data}
-                  type="button"
-                  onClick={() => abrirDia(a.data)}
-                  className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
-                >
-                  <MessageCircle size={15} />
-                  {a.rotulo}: {pendentesDe(a.data).length} para avisar
-                </button>
-              ))}
-            </div>
-          )}
+        {podeEditar && atalhos.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-4 pb-3 sm:px-5">
+            {atalhos.map((a) => (
+              <button
+                key={a.data}
+                type="button"
+                onClick={() => abrirDia(a.data)}
+                className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+              >
+                <MessageCircle size={15} />
+                {a.rotulo}: {pendentesDe(a.data).length} para avisar
+              </button>
+            ))}
+          </div>
+        )}
 
-          {/* ----- Calendário do mês (arrastar para o lado troca o mês) ----- */}
-          <DeslizarMes
-            mes={mes}
-            anterior={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), -1), "yyyy-MM")}`}
-            proximo={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), 1), "yyyy-MM")}`}
-          >
-            {/* Escala em linhas: um dia por linha, com espaço para os nomes por extenso. */}
-            <ul className="divide-y divide-slate-100 border-t border-slate-100">
-              {diasNavegaveis.map((data) => {
-                const pessoas = pessoasDoDia(data);
-                const eventos = eventosDoDia(data);
-                const infoDia = (porData.get(data) ?? []).find((d) => d.titulo || d.horario);
-                const ehAberto = aberto === data;
-                const destacado = alvo === data;
-                const dt = parseISO(data);
-                const passou = data < hoje;
-                return (
-                  <li key={data}>
-                    <button
-                      type="button"
-                      onDragOver={(e) => {
-                        if (!podeEditar) return;
-                        e.preventDefault();
-                        setAlvo(data);
-                      }}
-                      onDragLeave={() => setAlvo((a) => (a === data ? null : a))}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setAlvo(null);
-                        const id = e.dataTransfer.getData("text/plain");
-                        if (id) escalar(data, id);
-                      }}
-                      onClick={() => {
-                        if (selecionado && podeEditar) escalar(data, selecionado);
-                        else if (window.innerWidth < 1024) abrirDia(data);
-                        else {
-                          setAberto(data);
-                          setFila(null);
-                        }
-                      }}
-                      className={`flex w-full items-stretch gap-3 px-3 py-2.5 text-left transition sm:px-5 ${passou ? "opacity-55" : ""} ${
-                        destacado ? "bg-indigo-50 ring-2 ring-indigo-500 ring-inset" : ehAberto && !celular ? "bg-indigo-50/60" : "hover:bg-slate-50 active:bg-slate-100"
-                      } ${selecionado && podeEditar ? "cursor-copy" : ""}`}
+        {/* ----- Calendário do mês (arrastar para o lado troca o mês) ----- */}
+        <DeslizarMes
+          mes={mes}
+          anterior={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), -1), "yyyy-MM")}`}
+          proximo={`/escalas/d/${departamento.id}?mes=${format(addMonths(parseISO(`${mes}-01`), 1), "yyyy-MM")}`}
+        >
+          {/* Escala em linhas: um dia por linha, com espaço para os nomes por extenso. */}
+          <ul className="divide-y divide-slate-100 border-t border-slate-100">
+            {diasNavegaveis.map((data) => {
+              const pessoas = pessoasDoDia(data);
+              const eventos = eventosDoDia(data);
+              const infoDia = (porData.get(data) ?? []).find((d) => d.titulo || d.horario);
+              const ehAberto = aberto === data;
+              const destacado = alvo === data;
+              const dt = parseISO(data);
+              const passou = data < hoje;
+              return (
+                <li key={data}>
+                  <button
+                    type="button"
+                    onDragOver={(e) => {
+                      if (!podeEditar) return;
+                      e.preventDefault();
+                      setAlvo(data);
+                    }}
+                    onDragLeave={() => setAlvo((a) => (a === data ? null : a))}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setAlvo(null);
+                      const id = e.dataTransfer.getData("text/plain");
+                      if (id) escalar(data, id);
+                    }}
+                    onClick={() => {
+                      if (selecionado && podeEditar) escalar(data, selecionado);
+                      else if (window.innerWidth < 1024) abrirDia(data);
+                      else {
+                        setAberto(data);
+                        setFila(null);
+                      }
+                    }}
+                    className={`flex w-full items-stretch gap-3 px-3 py-2.5 text-left transition sm:px-5 ${passou ? "opacity-55" : ""} ${
+                      destacado
+                        ? "bg-indigo-50 ring-2 ring-indigo-500 ring-inset"
+                        : ehAberto && !celular
+                          ? "bg-indigo-50/60"
+                          : "hover:bg-slate-50 active:bg-slate-100"
+                    } ${selecionado && podeEditar ? "cursor-copy" : ""}`}
+                  >
+                    <span
+                      className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-1 ${
+                        data === hoje ? "bg-indigo-600 text-white" : "bg-slate-50 text-slate-700"
+                      }`}
                     >
-                      <span
-                        className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-1 ${
-                          data === hoje ? "bg-indigo-600 text-white" : "bg-slate-50 text-slate-700"
-                        }`}
-                      >
-                        <span className={`text-[10px] font-semibold uppercase ${data === hoje ? "text-indigo-100" : "text-slate-500"}`}>
-                          {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][dt.getDay()]}
-                        </span>
-                        <span className="text-lg leading-6 font-bold">{format(dt, "d")}</span>
+                      <span className={`text-[10px] font-semibold uppercase ${data === hoje ? "text-indigo-100" : "text-slate-500"}`}>
+                        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][dt.getDay()]}
                       </span>
-                      <span className="min-w-0 flex-1 space-y-1 self-center">
-                        {eventos.length > 0 && (
-                          <span className="flex flex-wrap gap-1">
-                            {eventos.map((e) => (
-                              <span
-                                key={e.id}
-                                className="inline-flex max-w-full items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200"
-                              >
-                                <CalendarClock size={12} className="shrink-0 text-amber-600" />
-                                <span className="truncate">
-                                  {e.titulo}
-                                  {e.hora_inicio ? ` · ${horaCurta(e.hora_inicio)}` : ""}
-                                </span>
+                      <span className="text-lg leading-6 font-bold">{format(dt, "d")}</span>
+                    </span>
+                    <span className="min-w-0 flex-1 space-y-1 self-center">
+                      {eventos.length > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {eventos.map((e) => (
+                            <span
+                              key={e.id}
+                              className="inline-flex max-w-full items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200"
+                            >
+                              <CalendarClock size={12} className="shrink-0 text-amber-600" />
+                              <span className="truncate">
+                                {e.titulo}
+                                {e.hora_inicio ? ` · ${horaCurta(e.hora_inicio)}` : ""}
+                              </span>
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      {infoDia && (
+                        <span className="block truncate text-xs text-slate-500">
+                          {[infoDia.titulo, infoDia.horario ? horaCurta(infoDia.horario) : null].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                      {pessoas.length ? (
+                        <span className="block space-y-1">
+                          {(musica
+                            ? ([
+                                ["Louvor", pessoas.filter((p) => daArea(p, "louvor"))],
+                                ["Mensagem", pessoas.filter((p) => daArea(p, "mensagem"))],
+                              ] as const)
+                            : ([[null, pessoas]] as const)
+                          )
+                            .filter(([, lista]) => lista.length)
+                            .map(([rotulo, lista]) => (
+                              <span key={rotulo ?? "todos"} className="flex flex-wrap items-center gap-1.5">
+                                {rotulo && <span className="w-full text-[10px] font-semibold tracking-wide text-slate-400 uppercase sm:w-auto">{rotulo}</span>}
+                                {lista.map((p) => {
+                                  const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "?";
+                                  return (
+                                    <span
+                                      key={p.id}
+                                      className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5 text-sm font-medium ${
+                                        p.resposta === "recusado"
+                                          ? "bg-red-50 text-red-700 line-through"
+                                          : p.avisado_em || p.resposta === "confirmado"
+                                            ? "bg-emerald-50 text-emerald-800"
+                                            : "bg-indigo-50 text-indigo-900"
+                                      }`}
+                                    >
+                                      <Avatar nome={nome} foto={p.membro?.foto_url ?? membroPorId.get(p.membro_id)?.foto_url} tamanho={22} />
+                                      {nome}
+                                      {p.funcao && !(musica && ehMensagemMusical(p.funcao)) && (
+                                        <span className="text-xs font-normal opacity-70">{p.funcao}</span>
+                                      )}
+                                    </span>
+                                  );
+                                })}
                               </span>
                             ))}
-                          </span>
-                        )}
-                        {infoDia && (
-                          <span className="block truncate text-xs text-slate-500">
-                            {[infoDia.titulo, infoDia.horario ? horaCurta(infoDia.horario) : null].filter(Boolean).join(" · ")}
-                          </span>
-                        )}
-                        {pessoas.length ? (
-                          <span className="flex flex-wrap gap-1.5">
-                            {pessoas.map((p) => {
-                              const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "?";
-                              return (
-                                <span
-                                  key={p.id}
-                                  className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5 text-sm font-medium ${
-                                    p.resposta === "recusado"
-                                      ? "bg-red-50 text-red-700 line-through"
-                                      : p.avisado_em || p.resposta === "confirmado"
-                                        ? "bg-emerald-50 text-emerald-800"
-                                        : "bg-indigo-50 text-indigo-900"
-                                  }`}
-                                >
-                                  <Avatar nome={nome} foto={p.membro?.foto_url ?? membroPorId.get(p.membro_id)?.foto_url} tamanho={22} />
-                                  {nome}
-                                  {p.funcao && <span className="text-xs font-normal opacity-70">{p.funcao}</span>}
-                                </span>
-                              );
-                            })}
-                          </span>
-                        ) : (
-                          <span className="block text-sm text-slate-400">{podeEditar ? (celular ? "Toque para escalar" : "Clique ou arraste um nome até aqui") : "Ninguém escalado"}</span>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-              {diasNavegaveis.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate-500">Nenhum dia neste mês.</li>}
-            </ul>
-          </DeslizarMes>
+                        </span>
+                      ) : (
+                        <span className="block text-sm text-slate-400">
+                          {podeEditar ? (celular ? "Toque para escalar" : "Clique ou arraste um nome até aqui") : "Ninguém escalado"}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {diasNavegaveis.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate-500">Nenhum dia neste mês.</li>}
+          </ul>
+        </DeslizarMes>
       </Moldura>
 
       {/* ----- Dia aberto ----- */}
+      {folha && <button type="button" aria-label="Fechar" className="fixed inset-0 z-40 bg-slate-900/40" onClick={() => setFolhaPedida(false)} />}
+      {/* No celular o dia só aparece na janela (ao tocar numa data); no computador fica abaixo do calendário. */}
+      {aberto && (!celular || folha) && (
+        <section
+          id="painel-dia"
+          className={
+            folha
+              ? "fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
+              : "cartao scroll-mt-20 space-y-3"
+          }
+        >
           {folha && (
-            <button type="button" aria-label="Fechar" className="fixed inset-0 z-40 bg-slate-900/40" onClick={() => setFolhaPedida(false)} />
+            <>
+              <div className="relative flex h-6 items-start justify-center">
+                <div className="mt-0.5 h-1.5 w-10 rounded-full bg-slate-200" />
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => setFolhaPedida(false)}
+                  className="absolute -top-1 -right-2 rounded-full p-2 text-slate-400 active:bg-slate-100"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="sticky -top-2 z-10 -mx-4 flex items-center gap-1 border-b border-slate-100 bg-white px-2 py-2">
+                <button
+                  type="button"
+                  aria-label="Dia anterior"
+                  disabled={!vizinho(-1)}
+                  onClick={() => vizinho(-1) && abrirDia(vizinho(-1)!)}
+                  className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
+                >
+                  <ChevronLeft size={22} />
+                </button>
+                <h2 className="min-w-0 flex-1 truncate text-center font-semibold">{maiuscula(dataLonga(aberto))}</h2>
+                <button
+                  type="button"
+                  aria-label="Próximo dia"
+                  disabled={!vizinho(1)}
+                  onClick={() => vizinho(1) && abrirDia(vizinho(1)!)}
+                  className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
+                >
+                  <ChevronRight size={22} />
+                </button>
+              </div>
+            </>
           )}
-          {/* No celular o dia só aparece na janela (ao tocar numa data); no computador fica abaixo do calendário. */}
-          {aberto && (!celular || folha) && (
-            <section
-              id="painel-dia"
-              className={
-                folha
-                  ? "fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
-                  : "cartao scroll-mt-20 space-y-3"
-              }
-            >
-              {folha && (
-                <>
-                  <div className="relative flex h-6 items-start justify-center">
-                    <div className="mt-0.5 h-1.5 w-10 rounded-full bg-slate-200" />
-                    <button
-                      type="button"
-                      aria-label="Fechar"
-                      onClick={() => setFolhaPedida(false)}
-                      className="absolute -top-1 -right-2 rounded-full p-2 text-slate-400 active:bg-slate-100"
-                    >
-                      <X size={20} />
-                    </button>
-                  </div>
-                  <div className="sticky -top-2 z-10 -mx-4 flex items-center gap-1 border-b border-slate-100 bg-white px-2 py-2">
-                    <button
-                      type="button"
-                      aria-label="Dia anterior"
-                      disabled={!vizinho(-1)}
-                      onClick={() => vizinho(-1) && abrirDia(vizinho(-1)!)}
-                      className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
-                    >
-                      <ChevronLeft size={22} />
-                    </button>
-                    <h2 className="min-w-0 flex-1 truncate text-center font-semibold">{maiuscula(dataLonga(aberto))}</h2>
-                    <button
-                      type="button"
-                      aria-label="Próximo dia"
-                      disabled={!vizinho(1)}
-                      onClick={() => vizinho(1) && abrirDia(vizinho(1)!)}
-                      className="rounded-lg p-2 text-slate-600 active:bg-slate-100 disabled:opacity-30"
-                    >
-                      <ChevronRight size={22} />
-                    </button>
-                  </div>
-                </>
-              )}
-              {/* Celular (janela) de quem escala: só a equipe e o Confirmar; quem só vê continua vendo a lista. */}
-              {!(folha && podeEditar) && (
-                <>
+          {/* Celular (janela) de quem escala: só a equipe e o Confirmar; quem só vê continua vendo a lista. */}
+          {!(folha && podeEditar) && (
+            <>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   {!folha && <h2 className="font-semibold">{maiuscula(dataLonga(aberto))}</h2>}
@@ -602,7 +634,11 @@ export function QuadroEscala({
                     <FormDia departamentoId={departamento.id} mesPadrao={mes} dia={diasAbertos[0]} aoSalvar={() => router.refresh()} />
                     <form action={excluirDiaEscala}>
                       <input type="hidden" name="id" value={diasAbertos[0].id} />
-                      <BotaoConfirmar mensagem="Limpar a escala deste dia?" rotulo="Limpar o dia" className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                      <BotaoConfirmar
+                        mensagem="Limpar a escala deste dia?"
+                        rotulo="Limpar o dia"
+                        className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
                         <X size={16} />
                       </BotaoConfirmar>
                     </form>
@@ -620,40 +656,46 @@ export function QuadroEscala({
                 </button>
               )}
 
-              {fila && fila.length > 0 && (() => {
-                const p = pessoasDoDia(aberto).find((x) => x.id === fila[0]);
-                if (!p) return null;
-                const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "—";
-                const zap = p.membro?.whatsapp ?? membroPorId.get(p.membro_id)?.whatsapp ?? null;
-                const dia = diasAbertos.find((d) => d.id === p.escala_dia_id) ?? diasAbertos[0];
-                const msg = mensagemAvisoEscala({ nome, funcao: p.funcao, dia, departamento: departamento.nome, hoje, modelo });
-                const avancar = () => setFila((f) => (f && f.length > 1 ? f.slice(1) : null));
-                return (
-                  <div className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
-                    <p className="text-sm text-emerald-900">
-                      Avisando <b>{nome}</b> · {fila.length === 1 ? "último da lista" : `faltam ${fila.length}`}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <a
-                        href={linkWhatsapp(zap, msg)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          mudarPessoa(p.id, { avisado_em: new Date().toISOString() });
-                          iniciar(() => avisoPessoa(p.id, true));
-                          setTimeout(avancar, 300);
-                        }}
-                        className="botao bg-emerald-600 hover:bg-emerald-700"
-                      >
-                        <MessageCircle size={16} /> Abrir WhatsApp de {nome}
-                      </a>
-                      <button type="button" onClick={avancar} className="botao-secundario">Pular</button>
-                      <button type="button" onClick={() => setFila(null)} className="botao-secundario">Parar</button>
+              {fila &&
+                fila.length > 0 &&
+                (() => {
+                  const p = pessoasDoDia(aberto).find((x) => x.id === fila[0]);
+                  if (!p) return null;
+                  const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "—";
+                  const zap = p.membro?.whatsapp ?? membroPorId.get(p.membro_id)?.whatsapp ?? null;
+                  const dia = diasAbertos.find((d) => d.id === p.escala_dia_id) ?? diasAbertos[0];
+                  const msg = mensagemAvisoEscala({ nome, funcao: p.funcao, dia, departamento: departamento.nome, hoje, modelo });
+                  const avancar = () => setFila((f) => (f && f.length > 1 ? f.slice(1) : null));
+                  return (
+                    <div className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+                      <p className="text-sm text-emerald-900">
+                        Avisando <b>{nome}</b> · {fila.length === 1 ? "último da lista" : `faltam ${fila.length}`}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={linkWhatsapp(zap, msg)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            mudarPessoa(p.id, { avisado_em: new Date().toISOString() });
+                            iniciar(() => avisoPessoa(p.id, true));
+                            setTimeout(avancar, 300);
+                          }}
+                          className="botao bg-emerald-600 hover:bg-emerald-700"
+                        >
+                          <MessageCircle size={16} /> Abrir WhatsApp de {nome}
+                        </a>
+                        <button type="button" onClick={avancar} className="botao-secundario">
+                          Pular
+                        </button>
+                        <button type="button" onClick={() => setFila(null)} className="botao-secundario">
+                          Parar
+                        </button>
+                      </div>
+                      <p className="text-xs text-emerald-800">Envie no WhatsApp e volte aqui: a próxima pessoa já aparece.</p>
                     </div>
-                    <p className="text-xs text-emerald-800">Envie no WhatsApp e volte aqui: a próxima pessoa já aparece.</p>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
 
               {eventosDoDia(aberto).length > 0 && (
                 <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2">
@@ -669,152 +711,221 @@ export function QuadroEscala({
                 </div>
               )}
 
-              <ul className="space-y-1.5">
-                {pessoasDoDia(aberto).map((p) => {
-                  const dia = diasAbertos.find((d) => d.id === p.escala_dia_id) ?? diasAbertos[0];
-                  const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "—";
-                  const zap = p.membro?.whatsapp ?? membroPorId.get(p.membro_id)?.whatsapp ?? null;
-                  const msg = mensagemAvisoEscala({ nome, funcao: p.funcao, dia, departamento: departamento.nome, hoje, modelo });
-                  const provisorio = p.id.startsWith("tmp-");
-                  return (
-                    <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-sm">
-                      <Avatar nome={nome} foto={p.membro?.foto_url ?? membroPorId.get(p.membro_id)?.foto_url} tamanho={28} />
-                      <span className="font-medium">{nome}</span>
-                      {p.resposta === "confirmado" && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">✓ Confirmou</span>
-                      )}
-                      {p.resposta === "recusado" && (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700">Não vai poder</span>
-                      )}
-                      {!p.resposta && p.lembrete_enviado_em && (
-                        <span title="Lembrete automático entregue" className="inline-flex items-center gap-0.5 text-[11px] text-slate-500">
-                          <Bell size={11} /> lembrete enviado
+              {(musica
+                ? ([
+                    ["louvor", "Equipe de Louvor"],
+                    ["mensagem", "Mensagem musical"],
+                  ] as const)
+                : ([[null, null]] as const)
+              ).map(([chave, titulo]) => {
+                const lista = pessoasDoDia(aberto).filter((p) => !chave || daArea(p, chave));
+                const ativa = chave === area;
+                return (
+                  <div
+                    key={chave ?? "todos"}
+                    className={chave ? `space-y-1.5 rounded-xl p-2 ring-1 ${ativa && podeEditar ? "bg-indigo-50/50 ring-indigo-300" : "ring-slate-200"}` : ""}
+                  >
+                    {chave && (
+                      <button
+                        type="button"
+                        onClick={() => setArea(chave)}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                        aria-pressed={ativa}
+                      >
+                        <span className="text-sm font-semibold text-slate-800">
+                          {titulo} <span className="font-normal text-slate-400">({lista.length})</span>
                         </span>
-                      )}
-                      {podeEditar && (
-                        <span className="ml-auto flex items-center gap-1">
-                          <a
-                            href={linkWhatsapp(zap, msg)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => {
-                              if (!p.avisado_em && !provisorio) {
-                                mudarPessoa(p.id, { avisado_em: new Date().toISOString() });
-                                iniciar(() => avisoPessoa(p.id, true));
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
-                          >
-                            <MessageCircle size={12} /> Avisar
-                          </a>
-                          <button
-                            type="button"
-                            title={p.avisado_em ? "Avisado (toque para desmarcar)" : "Marcar como avisado"}
-                            onClick={() => {
-                              if (provisorio) return;
-                              const novo = !p.avisado_em;
-                              mudarPessoa(p.id, { avisado_em: novo ? new Date().toISOString() : null });
-                              iniciar(() => avisoPessoa(p.id, novo));
-                            }}
-                            className={`rounded-md p-1 ${p.avisado_em ? "text-emerald-600" : "text-slate-300 hover:text-slate-500"}`}
-                          >
-                            <Check size={16} />
-                          </button>
-                          {!provisorio && (
-                            <button
-                              type="button"
-                              title={`Trocar ${nome} por outra pessoa`}
-                              aria-label={`Trocar ${nome}`}
-                              onClick={() => setTrocando((t) => (t === p.id ? null : p.id))}
-                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium ${
-                                p.resposta === "recusado" ? "bg-amber-100 text-amber-800 hover:bg-amber-200" : "text-slate-500 hover:bg-slate-100 hover:text-indigo-700"
-                              }`}
-                            >
-                              <ArrowLeftRight size={13} /> Trocar
-                            </button>
-                          )}
-                          <button type="button" title={`Tirar ${nome} deste dia`} aria-label={`Tirar ${nome} deste dia`} onClick={() => tirar(p.id)} className="rounded-md p-1 text-slate-400 hover:text-red-600">
-                            <X size={14} />
-                          </button>
-                        </span>
-                      )}
-                      {trocando === p.id && (
-                        <select
-                          autoFocus
-                          defaultValue=""
-                          onChange={(e) => e.target.value && trocar(p, e.target.value)}
-                          className="campo mt-1 w-full basis-full py-1.5"
-                          aria-label={`Trocar ${nome} por`}
-                        >
-                          <option value="" disabled>
-                            Trocar {nome} por…
-                          </option>
-                          {membros
-                            .filter((m) => !pessoasDoDia(aberto).some((x) => x.membro_id === m.id))
-                            .map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.nome}
-                              </option>
-                            ))}
-                        </select>
-                      )}
-                    </li>
-                  );
-                })}
-                {pessoasDoDia(aberto).length === 0 && (
-                  <li className="rounded-lg border border-dashed border-slate-200 px-2 py-3 text-center text-xs text-slate-400">
-                    {podeEditar ? "Ninguém escalado ainda. Escolha abaixo quem vai." : "Ninguém escalado neste dia."}
-                  </li>
-                )}
-              </ul>
-
-                </>
-              )}
-
-              {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
-              {podeEditar && membros.length > 0 && (
-                <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
-                  <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                    Quem vai? <span className="font-normal normal-case">Toque para escalar ou tirar</span>
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                    {[...membros]
-                      .sort((a, b) => Number(podeNoDia(b.dias_disponiveis, aberto)) - Number(podeNoDia(a.dias_disponiveis, aberto)))
-                      .map((m) => {
-                      const ja = pessoasDoDia(aberto).find((p) => p.membro_id === m.id);
-                      const pode = podeNoDia(m.dias_disponiveis, aberto);
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          aria-pressed={Boolean(ja)}
-                          onClick={() => (ja ? tirar(ja.id) : escalar(aberto, m.id))}
-                          className={`flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-2.5 pl-1.5 text-left text-sm transition active:scale-[0.97] sm:rounded-full ${
-                            ja
-                              ? "border-indigo-600 bg-indigo-600 text-white"
-                              : `border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 ${pode ? "" : "opacity-50"}`
-                          }`}
-                          title={pode ? undefined : `${m.nome} costuma participar: ${resumoDias(m.dias_disponiveis)}`}
-                        >
-                          <Avatar nome={m.nome} foto={m.foto_url} tamanho={28} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">{m.nome}</span>
-                            {!pode && <span className="block truncate text-[10px] leading-3">só {resumoDias(m.dias_disponiveis)}</span>}
+                        {podeEditar && (
+                          <span className={`text-xs font-medium ${ativa ? "text-indigo-700" : "text-slate-400"}`}>
+                            {ativa ? "Escalando aqui" : "Escalar aqui"}
                           </span>
-                          {ja ? <Check size={16} className="shrink-0" /> : <Plus size={16} className="shrink-0 text-indigo-600" />}
-                        </button>
-                      );
-                    })}
+                        )}
+                      </button>
+                    )}
+                    <ul className="space-y-1.5">
+                      {lista.map((p) => {
+                        const dia = diasAbertos.find((d) => d.id === p.escala_dia_id) ?? diasAbertos[0];
+                        const nome = p.membro?.nome ?? membroPorId.get(p.membro_id)?.nome ?? "—";
+                        const zap = p.membro?.whatsapp ?? membroPorId.get(p.membro_id)?.whatsapp ?? null;
+                        const msg = mensagemAvisoEscala({ nome, funcao: p.funcao, dia, departamento: departamento.nome, hoje, modelo });
+                        const provisorio = p.id.startsWith("tmp-");
+                        return (
+                          <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-sm">
+                            <Avatar nome={nome} foto={p.membro?.foto_url ?? membroPorId.get(p.membro_id)?.foto_url} tamanho={28} />
+                            <span className="font-medium">{nome}</span>
+                            {p.resposta === "confirmado" && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">✓ Confirmou</span>
+                            )}
+                            {p.resposta === "recusado" && (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700">Não vai poder</span>
+                            )}
+                            {!p.resposta && p.lembrete_enviado_em && (
+                              <span title="Lembrete automático entregue" className="inline-flex items-center gap-0.5 text-[11px] text-slate-500">
+                                <Bell size={11} /> lembrete enviado
+                              </span>
+                            )}
+                            {podeEditar && (
+                              <span className="ml-auto flex items-center gap-1">
+                                <a
+                                  href={linkWhatsapp(zap, msg)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => {
+                                    if (!p.avisado_em && !provisorio) {
+                                      mudarPessoa(p.id, { avisado_em: new Date().toISOString() });
+                                      iniciar(() => avisoPessoa(p.id, true));
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                                >
+                                  <MessageCircle size={12} /> Avisar
+                                </a>
+                                <button
+                                  type="button"
+                                  title={p.avisado_em ? "Avisado (toque para desmarcar)" : "Marcar como avisado"}
+                                  onClick={() => {
+                                    if (provisorio) return;
+                                    const novo = !p.avisado_em;
+                                    mudarPessoa(p.id, { avisado_em: novo ? new Date().toISOString() : null });
+                                    iniciar(() => avisoPessoa(p.id, novo));
+                                  }}
+                                  className={`rounded-md p-1 ${p.avisado_em ? "text-emerald-600" : "text-slate-300 hover:text-slate-500"}`}
+                                >
+                                  <Check size={16} />
+                                </button>
+                                {!provisorio && (
+                                  <button
+                                    type="button"
+                                    title={`Trocar ${nome} por outra pessoa`}
+                                    aria-label={`Trocar ${nome}`}
+                                    onClick={() => setTrocando((t) => (t === p.id ? null : p.id))}
+                                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium ${
+                                      p.resposta === "recusado"
+                                        ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                        : "text-slate-500 hover:bg-slate-100 hover:text-indigo-700"
+                                    }`}
+                                  >
+                                    <ArrowLeftRight size={13} /> Trocar
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  title={`Tirar ${nome} deste dia`}
+                                  aria-label={`Tirar ${nome} deste dia`}
+                                  onClick={() => tirar(p.id)}
+                                  className="rounded-md p-1 text-slate-400 hover:text-red-600"
+                                >
+                                  <X size={14} />
+                                </button>
+                              </span>
+                            )}
+                            {trocando === p.id && (
+                              <select
+                                autoFocus
+                                defaultValue=""
+                                onChange={(e) => e.target.value && trocar(p, e.target.value)}
+                                className="campo mt-1 w-full basis-full py-1.5"
+                                aria-label={`Trocar ${nome} por`}
+                              >
+                                <option value="" disabled>
+                                  Trocar {nome} por…
+                                </option>
+                                {membros
+                                  .filter((m) => !pessoasDoDia(aberto).some((x) => x.membro_id === m.id))
+                                  .map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                      {m.nome}
+                                    </option>
+                                  ))}
+                              </select>
+                            )}
+                          </li>
+                        );
+                      })}
+                      {lista.length === 0 && (
+                        <li className="rounded-lg border border-dashed border-slate-200 px-2 py-3 text-center text-xs text-slate-400">
+                          {podeEditar
+                            ? chave
+                              ? `Ninguém na ${titulo} ainda. Toque aqui e escolha abaixo.`
+                              : "Ninguém escalado ainda. Escolha abaixo quem vai."
+                            : "Ninguém escalado neste dia."}
+                        </li>
+                      )}
+                    </ul>
                   </div>
+                );
+              })}
+            </>
+          )}
+
+          {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
+          {podeEditar && membros.length > 0 && (
+            <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
+              {musica && (
+                <div className="flex gap-1.5" role="tablist" aria-label="Escalar em">
+                  {(
+                    [
+                      ["louvor", "Equipe de Louvor"],
+                      ["mensagem", "Mensagem musical"],
+                    ] as const
+                  ).map(([chave, titulo]) => (
+                    <button
+                      key={chave}
+                      type="button"
+                      role="tab"
+                      aria-selected={area === chave}
+                      onClick={() => setArea(chave)}
+                      className={`flex-1 rounded-lg border px-2 py-1.5 text-sm font-medium transition ${
+                        area === chave ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600"
+                      }`}
+                    >
+                      {titulo}
+                    </button>
+                  ))}
                 </div>
               )}
-              {folha && podeEditar && (
-                <button type="button" onClick={() => setFolhaPedida(false)} className="botao sticky bottom-0 w-full py-3 text-base">
-                  <Check size={18} /> Confirmar
-                </button>
-              )}
-            </section>
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                {musica ? (area === "mensagem" ? "Quem canta a mensagem musical?" : "Quem vai no louvor?") : "Quem vai?"}{" "}
+                <span className="font-normal normal-case">Toque para escalar ou tirar</span>
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                {[...membros]
+                  .sort((a, b) => Number(podeNoDia(b.dias_disponiveis, aberto)) - Number(podeNoDia(a.dias_disponiveis, aberto)))
+                  .map((m) => {
+                    const ja = pessoasDoDia(aberto).find((p) => p.membro_id === m.id && (!musica || daArea(p, area)));
+                    const pode = podeNoDia(m.dias_disponiveis, aberto);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={Boolean(ja)}
+                        onClick={() => (ja ? tirar(ja.id) : escalar(aberto, m.id))}
+                        className={`flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-2.5 pl-1.5 text-left text-sm transition active:scale-[0.97] sm:rounded-full ${
+                          ja
+                            ? "border-indigo-600 bg-indigo-600 text-white"
+                            : `border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 ${pode ? "" : "opacity-50"}`
+                        }`}
+                        title={pode ? undefined : `${m.nome} costuma participar: ${resumoDias(m.dias_disponiveis)}`}
+                      >
+                        <Avatar nome={m.nome} foto={m.foto_url} tamanho={28} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{m.nome}</span>
+                          {!pode && <span className="block truncate text-[10px] leading-3">só {resumoDias(m.dias_disponiveis)}</span>}
+                        </span>
+                        {ja ? <Check size={16} className="shrink-0" /> : <Plus size={16} className="shrink-0 text-indigo-600" />}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
           )}
+          {folha && podeEditar && (
+            <button type="button" onClick={() => setFolhaPedida(false)} className="botao sticky bottom-0 w-full py-3 text-base">
+              <Check size={18} /> Confirmar
+            </button>
+          )}
+        </section>
+      )}
 
       {/* Celular: a equipe vem depois do calendário (e do dia aberto), um por linha. */}
       {podeEditar && <section className="cartao space-y-3 lg:hidden">{equipeECompartilhar("lista")}</section>}

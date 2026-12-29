@@ -726,7 +726,11 @@ export async function salvarDiaEscala(_anterior: EstadoDiaEscala, form: FormData
 }
 
 /** Arrastar (ou tocar) um nome num dia: coloca a pessoa na escala daquele dia. */
-export async function adicionarPessoaDia(diaId: string, membroId: string): Promise<{ id?: string; erro?: string }> {
+export async function adicionarPessoaDia(
+  diaId: string,
+  membroId: string,
+  funcao: string | null = null,
+): Promise<{ id?: string; erro?: string }> {
   const { supabase } = await exigirPerfil();
   const { count } = await supabase
     .from("escala_dia_pessoas")
@@ -734,7 +738,7 @@ export async function adicionarPessoaDia(diaId: string, membroId: string): Promi
     .eq("escala_dia_id", diaId);
   const { data, error } = await supabase
     .from("escala_dia_pessoas")
-    .insert({ escala_dia_id: diaId, membro_id: membroId, ordem: count ?? 0 })
+    .insert({ escala_dia_id: diaId, membro_id: membroId, ordem: count ?? 0, funcao: funcao?.trim().slice(0, 40) || null })
     .select("id")
     .single();
   if (error || !data) {
@@ -818,6 +822,8 @@ export async function escalarNaData(
   departamentoId: string,
   data: string,
   membroId: string,
+  /** Música: "Mensagem musical" (sem função = Equipe de Louvor). */
+  funcao: string | null = null,
 ): Promise<{ diaId?: string; pessoaId?: string; erro?: string }> {
   const { supabase } = await exigirPerfil();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Data inválida." };
@@ -845,7 +851,7 @@ export async function escalarNaData(
     }
     diaId = novo.data.id as string;
   }
-  const r = await adicionarPessoaDia(diaId, membroId);
+  const r = await adicionarPessoaDia(diaId, membroId, funcao);
   if (r.erro) return { erro: negado };
   return { diaId, pessoaId: r.id };
 }

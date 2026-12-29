@@ -142,7 +142,11 @@ export function montarPrograma(
     const { departamento_id, funcao } = e.fonte;
     const todas = dados.escalas.get(departamento_id) ?? [];
     const filtro = funcao ? normalizar(funcao) : null;
-    const pessoas = filtro ? todas.filter((p) => p.funcao && normalizar(p.funcao).includes(filtro)) : todas;
+    // Sem função escolhida: a etapa "Mensagem musical" pega quem está na Mensagem musical,
+    // e as outras (Louvor, hinos…) pegam a Equipe de Louvor.
+    const pessoas = filtro
+      ? todas.filter((p) => p.funcao && normalizar(p.funcao).includes(filtro))
+      : todas.filter((p) => ehMensagemMusical(p.funcao) === ehMensagemMusical(e.titulo));
     return { ...e, pessoas, origem: dados.nomeDepartamento.get(departamento_id) ?? null, semNinguem: !pessoas.length };
   });
 }
@@ -237,3 +241,9 @@ export function lerProgramaColado(texto: string, dia: DiaPrograma, departamentos
   }
   return etapas;
 }
+
+/** Na escala da Música, quem canta a mensagem musical fica com esta função (o resto é a Equipe de Louvor). */
+export const FUNCAO_MENSAGEM = "Mensagem musical";
+export const ehMensagemMusical = (texto: string | null | undefined) => normalizar(texto ?? "").includes("mensagem musical");
+/** Departamento de Música (tem as áreas Equipe de Louvor e Mensagem musical). */
+export const ehMusica = (nome: string) => normalizar(nome) === "musica";

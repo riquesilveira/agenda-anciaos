@@ -278,3 +278,5 @@ Horário padrão: quarta 20h e domingo 19h (`horarioDoCulto`). Vale para a prime
 Na escala de pregação, programações locais da igreja que caem no culto de quarta ou domingo (sem pregador próprio; sábado não) aparecem num aviso amarelo em cima do culto ("Já tem programação neste dia"), para os anciãos não marcarem pregação por cima.
 
 Na escala dos departamentos, as programações do dia aparecem como etiqueta amarela (da igreja e do distrito sempre; da Associação, menos reuniões e treinamentos de líderes — `marcaODiaNaEscala`).
+
+Escala da Música: cada dia tem duas áreas sempre abertas, "Equipe de Louvor" e "Mensagem musical" (função `Mensagem musical` em `escala_dia_pessoas.funcao`). Na aba Culto, etapas "Mensagem musical" puxam só quem está na mensagem; as outras etapas da Música, só a Equipe de Louvor.
