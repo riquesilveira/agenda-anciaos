@@ -290,14 +290,6 @@ export function QuadroEscala({
                   Nome
                   <input className="campo mt-0.5" name="nome" defaultValue={m.nome} required autoFocus />
                 </label>
-                <label className="block text-xs font-medium text-slate-600">
-                  WhatsApp
-                  <input className="campo mt-0.5" name="whatsapp" defaultValue={m.whatsapp ?? ""} inputMode="tel" placeholder="(opcional)" />
-                </label>
-                <label className="block text-xs font-medium text-slate-600">
-                  E-mail <span className="font-normal text-slate-400">(avisos automáticos)</span>
-                  <input className="campo mt-0.5" name="email" type="email" defaultValue={m.email ?? ""} autoCapitalize="none" placeholder="(opcional)" />
-                </label>
                 <CampoDiasDisponiveis padrao={m.dias_disponiveis} />
                 {erroMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
                 <div className="flex gap-2">
@@ -404,8 +396,6 @@ export function QuadroEscala({
         >
           <input type="hidden" name="departamento_id" value={departamento.id} />
           <input className="campo" name="nome" placeholder="Nome" required />
-          <input className="campo" name="whatsapp" placeholder="WhatsApp com DDD (opcional)" inputMode="tel" />
-          <input className="campo" name="email" type="email" autoCapitalize="none" placeholder="E-mail para avisos automáticos (opcional)" />
           <CampoDiasDisponiveis />
           {erroMembro && !editandoMembro && <p className="text-xs text-red-600">{erroMembro}</p>}
           <button className="botao w-full bg-emerald-600 py-2.5 hover:bg-emerald-700">

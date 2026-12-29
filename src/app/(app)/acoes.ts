@@ -671,13 +671,21 @@ export async function editarMembro(form: FormData): Promise<{ erro?: string }> {
   if (!nome) return { erro: "Informe o nome." };
   const { data: membro } = await supabase.from("departamento_membros").select("departamento_id").eq("id", id).maybeSingle();
   if (!membro) return { erro: "Associado não encontrado." };
-  const zap = await whatsappDoAssociado(supabase, perfil, membro.departamento_id, texto(form, "whatsapp"));
-  if (zap.erro) return { erro: zap.erro };
-  const email = emailDoAssociado(texto(form, "email"));
-  if (email === false) return { erro: "E-mail inválido." };
+  // A tela só pede o nome (WhatsApp e e-mail a pessoa põe na própria conta): sem o campo, não mexe no que já tinha.
+  const contatos: { whatsapp?: string | null; email?: string | null } = {};
+  if (form.has("whatsapp")) {
+    const zap = await whatsappDoAssociado(supabase, perfil, membro.departamento_id, texto(form, "whatsapp"));
+    if (zap.erro) return { erro: zap.erro };
+    contatos.whatsapp = zap.valor;
+  }
+  if (form.has("email")) {
+    const email = emailDoAssociado(texto(form, "email"));
+    if (email === false) return { erro: "E-mail inválido." };
+    contatos.email = email;
+  }
   const { error } = await supabase
     .from("departamento_membros")
-    .update({ nome, whatsapp: zap.valor, email, dias_disponiveis: diasDisponiveis(form) })
+    .update({ nome, ...contatos, dias_disponiveis: diasDisponiveis(form) })
     .eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/escalas", "layout");
