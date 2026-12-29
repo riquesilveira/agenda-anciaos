@@ -48,7 +48,7 @@ export function FormPregacao({
       <details className="text-sm">
         <summary className="cursor-pointer text-slate-500">Passar para outro ancião</summary>
         <div className="mt-2">
-          <select className="campo" name="anciao_id" defaultValue={euId} aria-label="Ancião responsável">
+          <select className="campo" name="anciao_id" defaultValue={p.anciao_id ?? euId} aria-label="Ancião responsável">
             {ancionato.map((a) => (
               <option key={a.id} value={a.id}>{a.id === euId ? `${a.rotulo} (você)` : a.rotulo}</option>
             ))}

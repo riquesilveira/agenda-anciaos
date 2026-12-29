@@ -191,13 +191,15 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
               pregador_nome: e.pregador_nome,
               observacoes: e.observacoes,
               titulo: e.titulo,
-              meu: e.anciao_id === perfil.id,
+              // Com rodízio, os anciãos se ajudam: qualquer um pode cadastrar ou mudar o pregador.
+              meu: e.anciao_id === perfil.id || Boolean(lideranca && rodizio?.anciaos.length),
               responsavel: e.anciao?.nome ?? null,
               pregador_whatsapp: e.pregador_whatsapp,
               tema: e.tema,
               horario: e.horario,
             }))}
             igreja={igreja}
+            comRodizio={Boolean(rodizio?.anciaos.length)}
             remetente={{ nome: perfil.nome, papel: perfil.papel, tratamento: perfil.tratamento }}
           />
         )}

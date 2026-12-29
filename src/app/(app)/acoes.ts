@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { detectarConflitos, type Conflito } from "@/lib/conflitos";
 import { exigirPerfil } from "@/lib/sessao";
-import { listarDepartamentos, listarProgramacoes, meusMinisterios } from "@/lib/consultas";
+import { listarDepartamentos, listarProgramacoes, meusMinisterios, obterRodizio } from "@/lib/consultas";
+import { anciaoDaSemana } from "@/lib/rodizio";
 import { notificarNovaProgramacao } from "@/lib/notificacoes";
 import { enviarPush } from "@/lib/push";
 import { departamentosParaCriar, ehLideranca, MAX_LIDERES, podeEditarCulto } from "@/lib/permissoes";
@@ -541,12 +542,23 @@ export async function testarPush(): Promise<{ enviados: number }> {
 // Escala de pregação (só o ancião responsável edita; garantido no RLS)
 // ---------------------------------------------------------------------------
 
+/**
+ * Quem fica como responsável por um culto: o ancião da semana do rodízio (se tem conta),
+ * mesmo quando outro ancião cadastra para ajudar; sem rodízio, quem cadastra.
+ */
+async function responsavelDoCulto(supabase: Awaited<ReturnType<typeof exigirPerfil>>["supabase"], data: string, eu: string) {
+  const rodizio = await obterRodizio(supabase);
+  return anciaoDaSemana(rodizio, data)?.perfil_id ?? eu;
+}
+
 export async function assumirCulto(form: FormData) {
   const { supabase, perfil } = await exigirPerfil();
   const data = String(form.get("data") ?? "");
   const culto = String(form.get("culto") ?? "");
   if (!ehLideranca(perfil) || !cultoValido(data, culto)) return;
-  await supabase.from("escala_pregacao").insert({ igreja_id: perfil.igreja_id, data, culto, anciao_id: perfil.id });
+  await supabase
+    .from("escala_pregacao")
+    .insert({ igreja_id: perfil.igreja_id, data, culto, anciao_id: await responsavelDoCulto(supabase, data, perfil.id) });
   revalidatePath("/escalas");
   redirect(`/escalas/${data}/${culto}`);
 }
@@ -940,12 +952,17 @@ export async function definirPregador(_anterior: EstadoPregacao, form: FormData)
     .eq("data", data)
     .eq("culto", culto)
     .maybeSingle<{ id: string; anciao_id: string; anciao: { nome: string } | null }>();
-  if (existente && existente.anciao_id !== perfil.id) {
+  // Com rodízio, os anciãos se ajudam: qualquer um cadastra ou muda o pregador, e o culto fica com o ancião da semana.
+  const rodizio = await obterRodizio(supabase);
+  const comRodizio = Boolean(rodizio?.anciaos.length);
+  if (existente && existente.anciao_id !== perfil.id && !comRodizio) {
     return { erro: `Este culto já é de ${existente.anciao?.nome ?? "outro ancião"}. Só ele pode mudar o pregador.` };
   }
   const { error } = existente
     ? await supabase.from("escala_pregacao").update(dados).eq("id", existente.id)
-    : await supabase.from("escala_pregacao").insert({ ...dados, igreja_id: perfil.igreja_id, data, culto, anciao_id: perfil.id });
+    : await supabase
+        .from("escala_pregacao")
+        .insert({ ...dados, igreja_id: perfil.igreja_id, data, culto, anciao_id: anciaoDaSemana(rodizio, data)?.perfil_id ?? perfil.id });
   if (error) {
     console.error("Falha ao definir pregador", error);
     return {
@@ -968,7 +985,7 @@ export async function assumirComPregador(_anterior: EstadoPregacao, form: FormDa
     igreja_id: perfil.igreja_id,
     data,
     culto,
-    anciao_id: perfil.id,
+    anciao_id: await responsavelDoCulto(supabase, data, perfil.id),
     pregador_nome: pregador,
     observacoes: texto(form, "observacoes"),
     status: pregador ? "confirmado" : "a_convidar",

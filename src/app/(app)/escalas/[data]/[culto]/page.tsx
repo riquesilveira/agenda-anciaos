@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Voltar } from "@/components/voltar";
-import { listarEscala, listarPerfis, nomeDaIgreja } from "@/lib/consultas";
+import { listarEscala, listarPerfis, nomeDaIgreja , obterRodizio } from "@/lib/consultas";
 import { dataLonga, hojeISO, maiuscula } from "@/lib/datas";
 import { ehLideranca } from "@/lib/permissoes";
 import { cultoValido, mensagemConvite, mensagemLembrete, nomeDoCulto } from "@/lib/pregacao";
@@ -18,9 +18,15 @@ export default async function CultoPregacao({ params }: { params: Promise<{ data
   const { data, culto } = await params;
   if (!cultoValido(data, culto)) notFound();
   const { supabase, perfil } = await exigirPerfil();
-  const [escala, perfis, igreja] = await Promise.all([listarEscala(supabase, data, data), listarPerfis(supabase), nomeDaIgreja(supabase)]);
+  const [escala, perfis, igreja, rodizio] = await Promise.all([
+    listarEscala(supabase, data, data),
+    listarPerfis(supabase),
+    nomeDaIgreja(supabase),
+    obterRodizio(supabase),
+  ]);
   const p = escala.find((e) => e.culto === culto);
-  const meu = p?.anciao_id === perfil.id;
+  // Com rodízio, qualquer ancião pode ajudar a cadastrar ou mudar o pregador.
+  const meu = p?.anciao_id === perfil.id || Boolean(ehLideranca(perfil) && rodizio?.anciaos.length);
   const ancionato = perfis.filter((x) => ehLideranca(x)).map((x) => ({ id: x.id, rotulo: x.nome }));
   const hoje = hojeISO();
 

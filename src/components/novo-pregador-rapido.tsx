@@ -57,8 +57,11 @@ export function NovoPregadorRapido({
   existentes,
   igreja,
   remetente,
+  comRodizio = false,
 }: {
   existentes: PregacaoDoDia[];
+  /** Igreja com rodízio: o culto fica com o ancião da semana, não com quem cadastra. */
+  comRodizio?: boolean;
   igreja: string;
   remetente: {
     nome: string;
@@ -350,7 +353,7 @@ export function NovoPregadorRapido({
                   className="min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-slate-400"
                 />
               </label>
-              {!existente && (
+              {!existente && !comRodizio && (
                 <p className="text-xs text-slate-500">
                   Ao salvar, você fica como o ancião responsável por este culto.
                 </p>
