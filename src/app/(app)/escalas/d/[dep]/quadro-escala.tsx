@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Bell, CalendarClock, Check, ExternalLink, PlayCircle, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Bell, CalendarClock, Check, Copy, ExternalLink, PlayCircle, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
@@ -736,24 +736,7 @@ export function QuadroEscala({
                   );
                 })()}
 
-              {provai[aberto] && (
-                <a
-                  href={linkProvai(provai[aberto].video_id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-1.5 transition hover:border-red-200 hover:bg-red-50/40"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- capa servida pelo YouTube */}
-                  <img src={capaProvai(provai[aberto].video_id)} alt="" className="aspect-video w-28 shrink-0 rounded-md object-cover" loading="lazy" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Provai e Vede</span>
-                    <span className="line-clamp-2 block text-sm leading-5 font-medium text-slate-900">{provai[aberto].titulo}</span>
-                    <span className="mt-0.5 flex items-center gap-1 text-xs text-red-700">
-                      Abrir no YouTube <ExternalLink size={12} />
-                    </span>
-                  </span>
-                </a>
-              )}
+              {provai[aberto] && <CartaoProvai video={provai[aberto]} />}
 
               {eventosDoDia(aberto).length > 0 && (
                 <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2">
@@ -975,5 +958,39 @@ function CampoMensagemMusical({ valor, podeEditar, onSalvar }: { valor: string; 
         }
       }}
     />
+  );
+}
+
+/** Sonoplastia: capa do Provai e Vede do sábado, com abrir no YouTube, copiar o link e enviar no WhatsApp. */
+function CartaoProvai({ video }: { video: { video_id: string; titulo: string } }) {
+  const [copiado, setCopiado] = useState(false);
+  const link = linkProvai(video.video_id);
+  const botao = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50";
+  return (
+    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-1.5">
+      <a href={link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5">
+        {/* eslint-disable-next-line @next/next/no-img-element -- capa servida pelo YouTube */}
+        <img src={capaProvai(video.video_id)} alt="" className="aspect-video w-28 shrink-0 rounded-md object-cover" loading="lazy" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Provai e Vede</span>
+          <span className="line-clamp-2 block text-sm leading-5 font-medium text-slate-900">{video.titulo}</span>
+        </span>
+      </a>
+      <div className="flex gap-1.5">
+        <a href={link} target="_blank" rel="noopener noreferrer" className={`${botao} text-red-700`}>
+          <ExternalLink size={13} /> Abrir
+        </a>
+        <button
+          type="button"
+          onClick={() => navigator.clipboard.writeText(link).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); })}
+          className={botao}
+        >
+          {copiado ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />} {copiado ? "Copiado" : "Copiar link"}
+        </button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(`Provai e Vede: ${video.titulo}\n${link}`)}`} target="_blank" rel="noopener noreferrer" className={botao}>
+          <MessageCircle size={13} /> Enviar
+        </a>
+      </div>
+    </div>
   );
 }
