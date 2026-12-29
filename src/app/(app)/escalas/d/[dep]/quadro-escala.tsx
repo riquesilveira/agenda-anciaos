@@ -267,7 +267,7 @@ export function QuadroEscala({
     <>
       <div>
         <h2 className="font-semibold">Equipe de {departamento.nome}</h2>
-        <p className="text-xs text-slate-500">{modo === "lateral" ? "Arraste um nome até o dia." : "Toque num dia para escalar."}</p>
+        {modo === "lateral" && <p className="text-xs text-slate-500">Arraste um nome até o dia.</p>}
       </div>
       <ul className={modo === "lateral" ? "flex flex-col gap-2" : "divide-y divide-slate-100"}>
         {membros.map((m) =>
@@ -378,7 +378,6 @@ export function QuadroEscala({
             </li>
           ),
         )}
-        {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
       </ul>
       <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
         {/* Fechado: botão verde. Aberto: só um título e um "Fechar" pequeno, para não parecer outro campo. */}
