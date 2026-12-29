@@ -265,7 +265,10 @@ programa sugerido. Sem programa salvo, vale o padrão do 7Líder.
 responsáveis pela pregação). A conta é ligada ao associado da equipe pelo
 e-mail ou WhatsApp (nunca pelo nome), pela função `minhas_escalas` (security
 definer). O mesmo WhatsApp em várias equipes com o mesmo primeiro nome é a mesma
-pessoa; em nomes diferentes (número de outra pessoa) é ignorado. A aba Culto mostra "Você neste culto" e
+pessoa; em nomes diferentes (número de outra pessoa) é ignorado.
+Sem e-mail nem WhatsApp (o líder só pôs o nome), liga pelo nome e sobrenome
+(primeiro e último nome, sem acento: `nome_e_sobrenome`), desde que nenhuma
+outra conta da igreja tenha o mesmo. Só o primeiro nome ("Joyce") não liga. A aba Culto mostra "Você neste culto" e
 a tela inicial, "Suas próximas escalas" (14 dias).
 
 ### Programa por dia (sábado, quarta, domingo)
