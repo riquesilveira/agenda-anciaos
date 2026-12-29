@@ -27,7 +27,7 @@ import { hojeISO } from "@/lib/datas";
 import { ultimoDiaDoMes } from "@/lib/resumo";
 import { programacaoOcupaCulto } from "@/lib/pregacao";
 import { meusCompromissos } from "@/lib/minha-escala";
-import type { ProvaiEVede } from "@/lib/tipos";
+
 import { exigirPerfil } from "@/lib/sessao";
 import { DatasCulto } from "./datas-culto";
 import { GradeCulto } from "./grade-culto";
@@ -54,7 +54,6 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     { data: dias },
     { data: pregacao },
     { data: proprias },
-    { data: provai },
     { data: diasJanela },
     { data: pregJanela },
     meus,
@@ -80,11 +79,6 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
       .eq("pregador_proprio", true)
       .not("pregador_nome", "is", null)
       .returns<{ data: string; hora_inicio: string | null; titulo: string; pregador_nome: string }[]>(),
-    supabase
-      .from("provai_e_vede")
-      .select("video_id, titulo")
-      .eq("data", data)
-      .maybeSingle<Pick<ProvaiEVede, "video_id" | "titulo">>(),
     supabase.from("escala_dias").select("data, pessoas:escala_dia_pessoas(id)").gte("data", de).lte("data", ate),
     supabase.from("escala_pregacao").select("data").not("pregador_nome", "is", null).gte("data", de).lte("data", ate),
     meusCompromissos(supabase, perfil, data, data),
@@ -201,7 +195,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
             </Link>
           </div>
         )}
-        <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} provai={provai ?? null} />
+        <LinhaDoCulto etapas={etapas} ehHoje={data === hojeISO()} />
       </section>
     </div>
   );

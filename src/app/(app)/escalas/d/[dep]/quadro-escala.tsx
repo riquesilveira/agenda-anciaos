@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Bell, BellPlus, CalendarClock, Check, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Bell, BellPlus, CalendarClock, Check, ExternalLink, PlayCircle, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
@@ -12,6 +12,7 @@ import { Moldura } from "@/components/moldura";
 import { dataLonga, fimDe, horaCurta, maiuscula } from "@/lib/datas";
 import { mensagemAvisoEscala, mensagemLinkLembretes } from "@/lib/escalas";
 import { ehMensagemMusical, ehMusica } from "@/lib/culto";
+import { capaProvai, linkProvai } from "@/lib/provai";
 import { linkWhatsapp } from "@/lib/resumo";
 import type { EscalaDia, EscalaDiaPessoa, MembroDepartamento, Programacao } from "@/lib/tipos";
 import {
@@ -44,6 +45,7 @@ export function QuadroEscala({
   hoje,
   mes,
   programacoes,
+  provai = {},
   diaInicial,
   urlBase,
   abas,
@@ -61,6 +63,8 @@ export function QuadroEscala({
   mes: string; // yyyy-MM
   /** Programações locais da igreja no mês (só para consulta). */
   programacoes: Programacao[];
+  /** Sonoplastia: vídeo do Provai e Vede de cada sábado (data -> vídeo). */
+  provai?: Record<string, { video_id: string; titulo: string }>;
   /** Dia para abrir já selecionado (ex: vindo do lembrete de véspera). */
   diaInicial?: string | null;
   /** Endereço do site, para montar o link pessoal do associado. */
@@ -590,6 +594,14 @@ export function QuadroEscala({
                           {podeEditar ? (celular ? "Toque para escalar" : "Clique ou arraste um nome até aqui") : "Ninguém escalado"}
                         </span>
                       )}
+                      {provai[data] && (
+                        <span className="flex min-w-0 items-center gap-1 text-xs text-slate-600">
+                          <PlayCircle size={13} className="shrink-0 text-red-600" />
+                          <span className="truncate">
+                            <b className="font-semibold">Provai e Vede:</b> {provai[data].titulo}
+                          </span>
+                        </span>
+                      )}
                       {musica && mensagemDoDia(data) && (
                         <span className="block truncate text-sm text-slate-700">
                           <span className="mr-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Mensagem</span>
@@ -735,6 +747,25 @@ export function QuadroEscala({
                     </div>
                   );
                 })()}
+
+              {provai[aberto] && (
+                <a
+                  href={linkProvai(provai[aberto].video_id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-1.5 transition hover:border-red-200 hover:bg-red-50/40"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- capa servida pelo YouTube */}
+                  <img src={capaProvai(provai[aberto].video_id)} alt="" className="aspect-video w-28 shrink-0 rounded-md object-cover" loading="lazy" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Provai e Vede</span>
+                    <span className="line-clamp-2 block text-sm leading-5 font-medium text-slate-900">{provai[aberto].titulo}</span>
+                    <span className="mt-0.5 flex items-center gap-1 text-xs text-red-700">
+                      Abrir no YouTube <ExternalLink size={12} />
+                    </span>
+                  </span>
+                </a>
+              )}
 
               {eventosDoDia(aberto).length > 0 && (
                 <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2">

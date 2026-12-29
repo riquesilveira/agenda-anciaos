@@ -47,6 +47,7 @@ export default async function EscalaDepartamento({
     programacoesMes,
     { data: mensagem },
     perfis,
+    { data: videosProvai },
   ] = await Promise.all([
     listarDepartamentos(supabase),
     departamentosComEscala(supabase),
@@ -58,6 +59,12 @@ export default async function EscalaDepartamento({
     listarProgramacoes(supabase, `${mes}-01`, ultimoDiaDoMes(mes)),
     supabase.from("escala_mensagens").select("texto").eq("departamento_id", dep).maybeSingle<{ texto: string }>(),
     listarPerfis(supabase),
+    supabase
+      .from("provai_e_vede")
+      .select("data, video_id, titulo")
+      .gte("data", `${mes}-01`)
+      .lte("data", ultimoDiaDoMes(mes))
+      .returns<{ data: string; video_id: string; titulo: string }[]>(),
   ]);
   const departamento = departamentos.find((d) => d.id === dep);
   if (!departamento) notFound();
@@ -137,6 +144,12 @@ export default async function EscalaDepartamento({
         hoje={hoje}
         mes={mes}
         programacoes={programacoesLocais}
+        provai={
+          // Só a Sonoplastia vê o vídeo do Provai e Vede de cada sábado.
+          /sonoplast/i.test(departamento.nome.normalize("NFD"))
+            ? Object.fromEntries((videosProvai ?? []).map((v) => [v.data, { video_id: v.video_id, titulo: v.titulo }]))
+            : {}
+        }
         urlBase={URL_SITE}
         modeloMensagem={mensagem?.texto ?? null}
         diaInicial={/^\d{4}-\d{2}-\d{2}$/.test(diaParam ?? "") ? diaParam : null}
