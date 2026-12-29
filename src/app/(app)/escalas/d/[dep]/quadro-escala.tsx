@@ -381,10 +381,15 @@ export function QuadroEscala({
         {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
       </ul>
       <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
-        <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:bg-white group-open:text-slate-600 group-open:shadow-none group-open:ring-1 group-open:ring-slate-200 [&::-webkit-details-marker]:hidden">
-          <Plus size={18} className="transition group-open:rotate-45" />
-          <span className="group-open:hidden">Adicionar associado</span>
-          <span className="hidden group-open:inline">Fechar</span>
+        {/* Fechado: botão verde. Aberto: só um título e um "Fechar" pequeno, para não parecer outro campo. */}
+        <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:justify-between group-open:rounded-none group-open:bg-transparent group-open:px-0 group-open:py-1 group-open:text-slate-800 group-open:shadow-none group-open:hover:bg-transparent [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 group-open:hidden">
+            <Plus size={18} /> Adicionar associado
+          </span>
+          <span className="hidden text-sm font-semibold group-open:inline">Novo associado</span>
+          <span className="hidden items-center gap-1 text-xs font-medium text-slate-500 group-open:inline-flex">
+            <X size={14} /> Fechar
+          </span>
         </summary>
         <form
           onSubmit={async (e) => {
