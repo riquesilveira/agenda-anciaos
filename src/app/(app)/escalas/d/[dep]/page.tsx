@@ -94,7 +94,10 @@ export default async function EscalaDepartamento({
     <AbasEscalas
       ativa={dep}
       departamentos={departamentos}
-      comEscala={comEscala}
+      comEscala={
+        // Teste: o master vê a aba da Sonoplastia mesmo sem escala ainda (os outros, só quando tiver).
+        perfil.master ? new Set([...comEscala, ...departamentos.filter((d) => /sonoplast/i.test(d.nome)).map((d) => d.id)]) : comEscala
+      }
       editaveis={editaveis}
       podeAbrirOutros={ehLideranca(perfil)}
       semPregacao={!comPregacao}

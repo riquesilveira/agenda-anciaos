@@ -57,3 +57,28 @@ const ICONES = [
   }
   await b.close();
 })();
+
+// Favicon (aba do navegador, 16–48 px): o calendário ocupa o quadro todo e só os pontos do 7 aparecem,
+// maiores, para o 7 continuar legível em tamanho pequeno.
+function favicon() {
+  const xs = [150, 220, 290, 360], ys = [232, 296, 360, 424];
+  let s = `<rect width="512" height="512" rx="104" fill="${ESCURO}"/>`;
+  s += `<rect x="56" y="72" width="400" height="392" rx="56" fill="#fff"/>`;
+  s += `<path d="M112 72h288a56 56 0 0 1 56 56v40H56v-40a56 56 0 0 1 56-56z" fill="${TOPO}"/>`;
+  for (let c = 0; c < 4; c++)
+    for (let l = 0; l < 4; l++) if (SETE.has(`${c},${l}`)) s += `<circle cx="${xs[c]}" cy="${ys[l]}" r="29" fill="${ESCURO}"/>`;
+  return svg(s);
+}
+module.exports = { favicon };
+if (require.main === module && process.argv[3] === "--favicon") {
+  (async () => {
+    const b = await chromium.launch();
+    const p = await b.newPage();
+    for (const tam of [16, 32, 48, 64]) {
+      await p.setViewportSize({ width: tam, height: tam });
+      await p.setContent(`<html><body style="margin:0;background:transparent">${favicon().replace('width="512" height="512">', `width="${tam}" height="${tam}">`)}</body></html>`);
+      await p.screenshot({ path: `${out}/favicon-${tam}.png`, omitBackground: true, clip: { x: 0, y: 0, width: tam, height: tam } });
+    }
+    await b.close();
+  })();
+}

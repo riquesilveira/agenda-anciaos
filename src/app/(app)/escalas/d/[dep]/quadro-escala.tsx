@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Bell, BellPlus, CalendarClock, Check, ExternalLink, PlayCircle, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Bell, CalendarClock, Check, ExternalLink, PlayCircle, ChevronLeft, ChevronRight, GripVertical, MessageCircle, Pencil, Plus, X } from "lucide-react";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { Avatar } from "@/components/avatar";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { DeslizarMes } from "@/components/deslizar-mes";
 import { Moldura } from "@/components/moldura";
 import { dataLonga, fimDe, horaCurta, maiuscula } from "@/lib/datas";
-import { mensagemAvisoEscala, mensagemLinkLembretes } from "@/lib/escalas";
+import { mensagemAvisoEscala } from "@/lib/escalas";
 import { ehMensagemMusical, ehMusica } from "@/lib/culto";
 import { capaProvai, linkProvai } from "@/lib/provai";
 import { linkWhatsapp } from "@/lib/resumo";
@@ -47,7 +47,6 @@ export function QuadroEscala({
   programacoes,
   provai = {},
   diaInicial,
-  urlBase,
   abas,
   cabecalho,
   compartilhar,
@@ -357,16 +356,6 @@ export function QuadroEscala({
                 {m.nome}
                 <GripVertical size={14} className="ml-auto opacity-30" />
               </button>
-              <a
-                href={linkWhatsapp(m.whatsapp, mensagemLinkLembretes(m.nome, departamento.nome, `${urlBase}/m/${m.token}`))}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={m.lembretes_ativos_em ? "Lembretes automáticos ativados (toque para reenviar o link)" : "Enviar o link dos lembretes automáticos"}
-                aria-label={`Link de lembretes de ${m.nome}`}
-                className={`rounded p-1 ${m.lembretes_ativos_em ? "text-emerald-600" : "text-slate-400 hover:text-indigo-600"}`}
-              >
-                {m.lembretes_ativos_em ? <Bell size={14} fill="currentColor" /> : <BellPlus size={14} />}
-              </a>
               <button
                 type="button"
                 onClick={() => setEditandoMembro(m.id)}
@@ -391,12 +380,6 @@ export function QuadroEscala({
         )}
         {membros.length === 0 && <li className="text-sm text-slate-500">Cadastre a equipe abaixo.</li>}
       </ul>
-      {modo === "lateral" && membros.length > 0 && (
-        <p className="text-[11px] leading-snug text-slate-500">
-          <BellPlus size={12} className="inline" /> envia ao associado o link para receber lembretes automáticos.{" "}
-          <Bell size={12} className="inline text-emerald-600" fill="currentColor" /> = já ativou.
-        </p>
-      )}
       <details className="group border-t border-slate-100 pt-3" open={membros.length === 0}>
         <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 group-open:bg-white group-open:text-slate-600 group-open:shadow-none group-open:ring-1 group-open:ring-slate-200 [&::-webkit-details-marker]:hidden">
           <Plus size={18} className="transition group-open:rotate-45" />

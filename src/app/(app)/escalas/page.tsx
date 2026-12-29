@@ -68,7 +68,10 @@ export default async function EscalaPregacao({ searchParams }: { searchParams: P
     <AbasEscalas
       ativa="pregacao"
       departamentos={departamentos}
-      comEscala={comEscala}
+      comEscala={
+        // Teste: o master vê a aba da Sonoplastia mesmo sem escala ainda (os outros, só quando tiver).
+        perfil.master ? new Set([...comEscala, ...departamentos.filter((d) => /sonoplast/i.test(d.nome)).map((d) => d.id)]) : comEscala
+      }
       editaveis={new Set(departamentosQueLidera(perfil, departamentos).map((d) => d.id))}
       podeAbrirOutros={lideranca}
       meus={visiveis}

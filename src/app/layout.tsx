@@ -9,7 +9,12 @@ export const metadata: Metadata = {
   applicationName: "7Líder",
   appleWebApp: { capable: true, title: "7Líder", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/icones/icone-192.png", sizes: "192x192", type: "image/png" }],
+    // Aba do navegador: versão própria para tamanho pequeno (só o 7); 192 px para quem pede maior.
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icones/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icones/icone-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: [{ url: "/icones/apple-touch-icon.png", sizes: "180x180" }],
   },
 };
