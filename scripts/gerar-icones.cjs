@@ -3,7 +3,7 @@
 const { chromium } = require("playwright");
 // Uso: node scripts/gerar-icones.cjs public/icones
 const out = process.argv[2];
-const ESCURO = "#4f46e5", CLARO = "#c7d2fe", TOPO = "#c7d2fe", ARGOLA = "#e0e7ff";
+const ESCURO = "#4f46e5", CLARO = "#e0e7ff", TOPO = "#c7d2fe", ARGOLA = "#e0e7ff";
 // Grade 4x4; os pontos escuros desenham um "7" (coluna,linha):
 //   ■ ■ ■ ■
 //   · · · ■
@@ -26,8 +26,9 @@ function calendario({ selo = false } = {}) {
   for (let c = 0; c < 4; c++)
     for (let l = 0; l < 4; l++) {
       const no7 = SETE.has(`${c},${l}`);
-      if (selo) { if (no7) s += `<circle cx="${xs[c]}" cy="${ys[l]}" r="15" fill="#000"/>`; }
-      else s += `<circle cx="${xs[c]}" cy="${ys[l]}" r="13" fill="${no7 ? ESCURO : CLARO}"/>`;
+      if (selo) { if (no7) s += `<circle cx="${xs[c]}" cy="${ys[l]}" r="17" fill="#000"/>`; }
+      // O 7 em pontos maiores; os outros dias bem claros, para o 7 aparecer até no ícone pequeno.
+      else s += `<circle cx="${xs[c]}" cy="${ys[l]}" r="${no7 ? 16 : 9}" fill="${no7 ? ESCURO : CLARO}"/>`;
     }
   if (selo) {
     s += `</mask><g mask="url(#m)" fill="#fff"><rect x="103" y="112" width="307" height="306" rx="34"/>`;
