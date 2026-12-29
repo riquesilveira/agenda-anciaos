@@ -99,8 +99,11 @@ export function QuadroEscala({
     return mapa;
   }, [dias]);
   const pessoasDoDia = (data: string) => (porData.get(data) ?? []).flatMap((d) => d.pessoas ?? []);
+  // Programações do dia só para quem monta a escala (líder ou ancião); para os outros, a tela fica mais limpa.
   const eventosDoDia = (data: string) =>
-    programacoes.filter((p) => p.data <= data && fimDe(p) >= data).sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
+    !podeEditar
+      ? []
+      : programacoes.filter((p) => p.data <= data && fimDe(p) >= data).sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
 
   function escalar(data: string, membroId: string, funcao: string | null = funcaoDaArea) {
     const membro = membroPorId.get(membroId);
