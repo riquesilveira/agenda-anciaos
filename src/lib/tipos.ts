@@ -226,6 +226,8 @@ export interface EscalaDia {
   horario: string | null;
   titulo: string | null;
   observacao: string | null;
+  /** Música: nome de quem canta a mensagem musical (geralmente alguém de fora da equipe). */
+  mensagem_musical?: string | null;
   pessoas?: EscalaDiaPessoa[];
 }
 

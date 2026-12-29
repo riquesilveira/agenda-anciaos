@@ -856,6 +856,42 @@ export async function escalarNaData(
   return { diaId, pessoaId: r.id };
 }
 
+/** Música: grava quem canta a mensagem musical no dia (texto livre; cria o dia se precisar). */
+export async function salvarMensagemMusical(
+  departamentoId: string,
+  data: string,
+  nome: string,
+): Promise<{ diaId?: string; erro?: string }> {
+  const { supabase } = await exigirPerfil();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Data inválida." };
+  const negado = "Só o líder deste departamento (ou um ancião) pode alterar a escala.";
+  const valor = nome.replace(/\s+/g, " ").trim().slice(0, 120) || null;
+  const { data: existente } = await supabase
+    .from("escala_dias")
+    .select("id")
+    .eq("departamento_id", departamentoId)
+    .eq("data", data)
+    .order("horario", { nullsFirst: true })
+    .limit(1)
+    .maybeSingle();
+  const r = existente
+    ? await supabase.from("escala_dias").update({ mensagem_musical: valor }).eq("id", existente.id).select("id").single()
+    : valor
+      ? await supabase
+          .from("escala_dias")
+          .insert({ departamento_id: departamentoId, data, horario: horarioDoCulto(data), mensagem_musical: valor })
+          .select("id")
+          .single()
+      : { data: null, error: null };
+  if (r.error) {
+    console.error("Falha ao salvar a mensagem musical", r.error);
+    return { erro: negado };
+  }
+  revalidatePath("/escalas", "layout");
+  revalidatePath("/culto", "layout");
+  return { diaId: (r.data?.id as string | undefined) ?? undefined };
+}
+
 /**
  * Grava a escala automática (prévia aceita pelo líder): para cada data, cria o
  * dia se precisar e acrescenta as pessoas. RLS garante que só o líder do

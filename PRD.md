@@ -279,4 +279,4 @@ Na escala de pregação, programações locais da igreja que caem no culto de qu
 
 Na escala dos departamentos, para quem monta a escala (líder ou ancião), as programações do dia aparecem como etiqueta amarela (da igreja e do distrito sempre; da Associação, menos reuniões e treinamentos de líderes — `marcaODiaNaEscala`).
 
-Escala da Música: cada dia tem duas áreas sempre abertas, "Equipe de Louvor" e "Mensagem musical" (função `Mensagem musical` em `escala_dia_pessoas.funcao`). Na aba Culto, etapas "Mensagem musical" puxam só quem está na mensagem; as outras etapas da Música, só a Equipe de Louvor.
+Escala da Música: cada dia tem duas áreas sempre abertas, "Equipe de Louvor" (pessoas da equipe) e "Mensagem musical" (só um nome escrito à mão, `escala_dias.mensagem_musical`, porque quase sempre é alguém de fora). Na aba Culto, etapas "Mensagem musical" puxam só quem está na mensagem; as outras etapas da Música, só a Equipe de Louvor.

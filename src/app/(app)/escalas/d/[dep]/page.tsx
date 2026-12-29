@@ -97,7 +97,10 @@ export default async function EscalaDepartamento({
   const linhasEscala = dias.map((d) => ({
     data: d.data,
     titulo: [d.titulo, d.horario ? horaCurta(d.horario) : null].filter(Boolean).join(" · "),
-    nomes: (d.pessoas ?? []).map((p) => `${p.membro?.nome ?? "?"}${p.funcao ? ` (${p.funcao})` : ""}`),
+    nomes: [
+      ...(d.pessoas ?? []).map((p) => `${p.membro?.nome ?? "?"}${p.funcao ? ` (${p.funcao})` : ""}`),
+      ...(d.mensagem_musical ? [`${d.mensagem_musical} (Mensagem musical)`] : []),
+    ],
   }));
   const compartilhar =
     dias.length > 0 ? (

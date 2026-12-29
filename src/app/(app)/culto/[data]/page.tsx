@@ -9,6 +9,7 @@ import {
   diaDoCulto,
   etapasDoDia,
   horarioDoCulto,
+  FUNCAO_MENSAGEM,
   PRIMEIRO_SABADO,
   primeiroSabado,
   proximoCulto,
@@ -62,7 +63,7 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
     supabase.from("culto_modelos").select("itens").maybeSingle<{ itens: EtapaCulto[] }>(),
     supabase
       .from("escala_dias")
-      .select("departamento_id, pessoas:escala_dia_pessoas(funcao, ordem, membro:departamento_membros(nome, foto_url))")
+      .select("departamento_id, mensagem_musical, pessoas:escala_dia_pessoas(funcao, ordem, membro:departamento_membros(nome, foto_url))")
       .eq("data", data),
     supabase
       .from("escala_pregacao")
@@ -105,12 +106,15 @@ export default async function ProgramaDoCulto({ params }: { params: Promise<{ da
   const escalas = new Map<string, PessoaNaEtapa[]>();
   type Dia = {
     departamento_id: string;
+    mensagem_musical: string | null;
     pessoas: { funcao: string | null; ordem: number; membro: { nome: string; foto_url: string | null } | null }[];
   };
   for (const d of (dias ?? []) as unknown as Dia[]) {
     const pessoas = [...d.pessoas]
       .sort((a, b) => a.ordem - b.ordem)
       .flatMap((p) => (p.membro ? [{ nome: p.membro.nome, funcao: p.funcao, foto_url: p.membro.foto_url }] : []));
+    // Música: quem canta a mensagem musical (nome escrito pelo líder) entra na etapa "Mensagem musical".
+    if (d.mensagem_musical) pessoas.push({ nome: d.mensagem_musical, funcao: FUNCAO_MENSAGEM, foto_url: null });
     escalas.set(d.departamento_id, [...(escalas.get(d.departamento_id) ?? []), ...pessoas]);
   }
   // Todas as etapas do programa; cada uma mostra quem os líderes já escalaram.

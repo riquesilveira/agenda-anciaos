@@ -11,10 +11,20 @@ import { DeslizarMes } from "@/components/deslizar-mes";
 import { Moldura } from "@/components/moldura";
 import { dataLonga, fimDe, horaCurta, maiuscula } from "@/lib/datas";
 import { mensagemAvisoEscala, mensagemLinkLembretes } from "@/lib/escalas";
-import { FUNCAO_MENSAGEM, ehMensagemMusical, ehMusica } from "@/lib/culto";
+import { ehMensagemMusical, ehMusica } from "@/lib/culto";
 import { linkWhatsapp } from "@/lib/resumo";
 import type { EscalaDia, EscalaDiaPessoa, MembroDepartamento, Programacao } from "@/lib/tipos";
-import { adicionarMembro, editarMembro, avisoPessoa, escalarNaData, excluirDiaEscala, removerMembro, removerPessoaDia, trocarPessoaDia } from "../../../acoes";
+import {
+  adicionarMembro,
+  editarMembro,
+  avisoPessoa,
+  escalarNaData,
+  excluirDiaEscala,
+  removerMembro,
+  removerPessoaDia,
+  salvarMensagemMusical,
+  trocarPessoaDia,
+} from "../../../acoes";
 import { FormDia } from "./form-dia";
 import { EscalaAutomatica } from "./escala-automatica";
 import { CampoDiasDisponiveis, resumoDias } from "./dias-disponiveis";
@@ -69,8 +79,8 @@ export function QuadroEscala({
   const [selecionado, setSelecionado] = useState<string | null>(null);
   // Música: cada dia tem a Equipe de Louvor e a Mensagem musical; tocar num nome escala na área escolhida.
   const musica = ehMusica(departamento.nome);
-  const [area, setArea] = useState<"louvor" | "mensagem">("louvor");
-  const funcaoDaArea = musica && area === "mensagem" ? FUNCAO_MENSAGEM : null;
+  // A mensagem musical é um nome escrito à mão (quase sempre alguém de fora); a equipe entra no louvor.
+  const funcaoDaArea: string | null = null;
   const daArea = (p: { funcao: string | null }, a: "louvor" | "mensagem") => ehMensagemMusical(p.funcao) === (a === "mensagem");
   const [alvo, setAlvo] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(() => {
@@ -99,11 +109,31 @@ export function QuadroEscala({
     return mapa;
   }, [dias]);
   const pessoasDoDia = (data: string) => (porData.get(data) ?? []).flatMap((d) => d.pessoas ?? []);
+  const mensagemDoDia = (data: string) => (porData.get(data) ?? []).find((d) => d.mensagem_musical)?.mensagem_musical ?? null;
+  function salvarMensagem(data: string, nome: string) {
+    const valor = nome.replace(/\s+/g, " ").trim() || null;
+    if (valor === mensagemDoDia(data)) return;
+    const existente = porData.get(data)?.[0];
+    const tmpDia = existente?.id ?? `tmp-dia-${data}`;
+    setDias((ds) =>
+      existente
+        ? ds.map((d) => (d.id === existente.id ? { ...d, mensagem_musical: valor } : d))
+        : valor
+          ? [...ds, { id: tmpDia, departamento_id: departamento.id, data, horario: null, titulo: null, observacao: null, mensagem_musical: valor, pessoas: [] }]
+          : ds,
+    );
+    iniciar(async () => {
+      const r = await salvarMensagemMusical(departamento.id, data, valor ?? "");
+      if (r.erro) {
+        setErro(r.erro);
+        return;
+      }
+      if (!existente && r.diaId) setDias((ds) => ds.map((d) => (d.id === tmpDia ? { ...d, id: r.diaId! } : d)));
+    });
+  }
   // Programações do dia só para quem monta a escala (líder ou ancião); para os outros, a tela fica mais limpa.
   const eventosDoDia = (data: string) =>
-    !podeEditar
-      ? []
-      : programacoes.filter((p) => p.data <= data && fimDe(p) >= data).sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
+    !podeEditar ? [] : programacoes.filter((p) => p.data <= data && fimDe(p) >= data).sort((a, b) => (a.hora_inicio ?? "").localeCompare(b.hora_inicio ?? ""));
 
   function escalar(data: string, membroId: string, funcao: string | null = funcaoDaArea) {
     const membro = membroPorId.get(membroId);
@@ -560,6 +590,12 @@ export function QuadroEscala({
                           {podeEditar ? (celular ? "Toque para escalar" : "Clique ou arraste um nome até aqui") : "Ninguém escalado"}
                         </span>
                       )}
+                      {musica && mensagemDoDia(data) && (
+                        <span className="block truncate text-sm text-slate-700">
+                          <span className="mr-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Mensagem</span>
+                          {mensagemDoDia(data)}
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>
@@ -722,28 +758,16 @@ export function QuadroEscala({
                 : ([[null, null]] as const)
               ).map(([chave, titulo]) => {
                 const lista = pessoasDoDia(aberto).filter((p) => !chave || daArea(p, chave));
-                const ativa = chave === area;
                 return (
-                  <div
-                    key={chave ?? "todos"}
-                    className={chave ? `space-y-1.5 rounded-xl p-2 ring-1 ${ativa && podeEditar ? "bg-indigo-50/50 ring-indigo-300" : "ring-slate-200"}` : ""}
-                  >
-                    {chave && (
-                      <button
-                        type="button"
-                        onClick={() => setArea(chave)}
-                        className="flex w-full items-center justify-between gap-2 text-left"
-                        aria-pressed={ativa}
-                      >
-                        <span className="text-sm font-semibold text-slate-800">
-                          {titulo} <span className="font-normal text-slate-400">({lista.length})</span>
-                        </span>
-                        {podeEditar && (
-                          <span className={`text-xs font-medium ${ativa ? "text-indigo-700" : "text-slate-400"}`}>
-                            {ativa ? "Escalando aqui" : "Escalar aqui"}
-                          </span>
-                        )}
-                      </button>
+                  <div key={chave ?? "todos"} className={chave ? "space-y-1.5 rounded-xl p-2 ring-1 ring-slate-200" : ""}>
+                    {chave && <p className="text-sm font-semibold text-slate-800">{titulo}</p>}
+                    {chave === "mensagem" && (
+                      <CampoMensagemMusical
+                        key={aberto}
+                        valor={mensagemDoDia(aberto) ?? ""}
+                        podeEditar={podeEditar}
+                        onSalvar={(nome) => salvarMensagem(aberto, nome)}
+                      />
                     )}
                     <ul className="space-y-1.5">
                       {lista.map((p) => {
@@ -845,7 +869,7 @@ export function QuadroEscala({
                           </li>
                         );
                       })}
-                      {lista.length === 0 && (
+                      {lista.length === 0 && chave !== "mensagem" && (
                         <li className="rounded-lg border border-dashed border-slate-200 px-2 py-3 text-center text-xs text-slate-400">
                           {podeEditar
                             ? chave
@@ -864,38 +888,14 @@ export function QuadroEscala({
           {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
           {podeEditar && membros.length > 0 && (
             <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
-              {musica && (
-                <div className="flex gap-1.5" role="tablist" aria-label="Escalar em">
-                  {(
-                    [
-                      ["louvor", "Equipe de Louvor"],
-                      ["mensagem", "Mensagem musical"],
-                    ] as const
-                  ).map(([chave, titulo]) => (
-                    <button
-                      key={chave}
-                      type="button"
-                      role="tab"
-                      aria-selected={area === chave}
-                      onClick={() => setArea(chave)}
-                      className={`flex-1 rounded-lg border px-2 py-1.5 text-sm font-medium transition ${
-                        area === chave ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600"
-                      }`}
-                    >
-                      {titulo}
-                    </button>
-                  ))}
-                </div>
-              )}
               <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                {musica ? (area === "mensagem" ? "Quem canta a mensagem musical?" : "Quem vai no louvor?") : "Quem vai?"}{" "}
-                <span className="font-normal normal-case">Toque para escalar ou tirar</span>
+                {musica ? "Quem vai no louvor?" : "Quem vai?"} <span className="font-normal normal-case">Toque para escalar ou tirar</span>
               </p>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {[...membros]
                   .sort((a, b) => Number(podeNoDia(b.dias_disponiveis, aberto)) - Number(podeNoDia(a.dias_disponiveis, aberto)))
                   .map((m) => {
-                    const ja = pessoasDoDia(aberto).find((p) => p.membro_id === m.id && (!musica || daArea(p, area)));
+                    const ja = pessoasDoDia(aberto).find((p) => p.membro_id === m.id && (!musica || daArea(p, "louvor")));
                     const pode = podeNoDia(m.dias_disponiveis, aberto);
                     return (
                       <button
@@ -933,5 +933,28 @@ export function QuadroEscala({
       {/* Celular: a equipe vem depois do calendário (e do dia aberto), um por linha. */}
       {podeEditar && <section className="cartao space-y-3 lg:hidden">{equipeECompartilhar("lista")}</section>}
     </div>
+  );
+}
+
+/** Música: nome de quem canta a mensagem musical; grava ao sair do campo ou com Enter. */
+function CampoMensagemMusical({ valor, podeEditar, onSalvar }: { valor: string; podeEditar: boolean; onSalvar: (nome: string) => void }) {
+  const [texto, setTexto] = useState(valor);
+  if (!podeEditar) return <p className="text-sm text-slate-700">{valor || <span className="text-slate-400">Ninguém definido.</span>}</p>;
+  return (
+    <input
+      className="campo w-full"
+      value={texto}
+      maxLength={120}
+      placeholder="Nome de quem vai cantar"
+      aria-label="Quem canta a mensagem musical"
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={() => onSalvar(texto)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
   );
 }
