@@ -84,6 +84,10 @@ export function QuadroEscala({
   const musica = ehMusica(departamento.nome);
   // A mensagem musical é um nome escrito à mão (quase sempre alguém de fora); a equipe entra no louvor.
   const funcaoDaArea: string | null = null;
+  const foraDaEquipe = (data: string) => {
+    const ativos = new Set(membros.map((m) => m.id));
+    return pessoasDoDia(data).filter((p) => !ativos.has(p.membro_id));
+  };
   const daArea = (p: { funcao: string | null }, a: "louvor" | "mensagem") => ehMensagemMusical(p.funcao) === (a === "mensagem");
   const [alvo, setAlvo] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(() => {
@@ -886,8 +890,29 @@ export function QuadroEscala({
           )}
 
           {/* Equipe para escalar: tocar põe no dia; tocar de novo (com ✓) tira. */}
-          {podeEditar && membros.length > 0 && (
+          {podeEditar && (membros.length > 0 || foraDaEquipe(aberto).length > 0) && (
             <div className={`space-y-2 ${folha ? "" : "border-t border-slate-100 pt-3"}`}>
+              {/* Escalados que já saíram da equipe: aparecem marcados para poder tirar do dia. */}
+              {foraDaEquipe(aberto).length > 0 && (
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  {foraDaEquipe(aberto).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => tirar(p.id)}
+                      title="Saiu da equipe. Toque para tirar deste dia."
+                      className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-400 bg-slate-500 py-1.5 pr-2.5 pl-1.5 text-left text-sm text-white transition active:scale-[0.97] sm:rounded-full"
+                    >
+                      <Avatar nome={p.membro?.nome ?? "?"} foto={null} tamanho={28} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{p.membro?.nome ?? "—"}</span>
+                        <span className="block truncate text-[10px] leading-3">saiu da equipe</span>
+                      </span>
+                      <X size={16} className="shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {[...membros]
                   .sort((a, b) => Number(podeNoDia(b.dias_disponiveis, aberto)) - Number(podeNoDia(a.dias_disponiveis, aberto)))
