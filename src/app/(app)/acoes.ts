@@ -1179,10 +1179,13 @@ export async function marcarChamada(alunoId: string, classeId: string, data: str
     : { data: null };
   if (!config) return { erro: "Classe não encontrada." };
   const pontos = tipo === "presenca" ? config.pontos_presenca : tipo === "biblia" ? config.pontos_biblia : config.pontos_visitante;
-  const { error } = await supabase
-    .from("pontos_alunos")
-    .upsert({ aluno_id: alunoId, classe_id: classeId, igreja_id: perfil.igreja_id, data, tipo, pontos }, { onConflict: "aluno_id,data,tipo", ignoreDuplicates: true });
-  return error ? { erro: "Não foi possível marcar. Só professores da classe e a coordenação podem." } : {};
+  // Insert simples: o índice único da chamada é parcial (não serve para upsert); já marcado (23505) conta como ok.
+  const { error } = await supabase.from("pontos_alunos").insert({ aluno_id: alunoId, classe_id: classeId, igreja_id: perfil.igreja_id, data, tipo, pontos });
+  if (error && error.code !== "23505") {
+    console.error("Chamada: falha ao marcar", error);
+    return { erro: "Não foi possível marcar. Só professores da classe e a coordenação podem." };
+  }
+  return {};
 }
 
 /** Pontos avulsos para um ou vários alunos de uma vez (ex: gincana). */
