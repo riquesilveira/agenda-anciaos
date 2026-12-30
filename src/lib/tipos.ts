@@ -70,6 +70,10 @@ export interface Perfil {
   master: boolean;
   /** Pode editar o programa do culto da igreja (escolhido pelo master). */
   edita_culto?: boolean;
+  /** Primeira vez que abriu o app instalado (pelo ícone da tela inicial). */
+  app_instalado_em?: string | null;
+  /** Último dia em que abriu o app instalado. */
+  app_usado_em?: string | null;
 }
 
 /** Item da caixa de notificações (sininho). */

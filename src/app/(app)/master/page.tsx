@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Bell, Church, ShieldCheck, Users, UserRound } from "lucide-react";
+import { Bell, Church, ShieldCheck, Smartphone, Users, UserRound } from "lucide-react";
 import { AlterarLideranca, type DepartamentoParaLideranca } from "@/components/alterar-lideranca";
 import { Avatar } from "@/components/avatar";
 import { exigirPerfil } from "@/lib/sessao";
@@ -32,6 +32,8 @@ type Linha = {
   entrou_pelo_link_em: string | null;
   pedido_anciao_em: string | null;
   created_at: string;
+  app_instalado_em: string | null;
+  app_usado_em: string | null;
 };
 
 const dataCurta = (iso: string | null | undefined) =>
@@ -88,7 +90,7 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
     db.from("igrejas").select("id, nome, distrito").order("nome"),
     db
       .from("perfis")
-      .select("id, igreja_id, nome, papel, email, whatsapp, foto_url, entrou_pelo_link_em, pedido_anciao_em, created_at")
+      .select("id, igreja_id, nome, papel, email, whatsapp, foto_url, entrou_pelo_link_em, pedido_anciao_em, created_at, app_instalado_em, app_usado_em")
       .order("created_at", { ascending: false })
       .returns<Linha[]>(),
     db.from("departamento_lideres").select("perfil_id, departamento_id, departamento:departamentos(nome)"),
@@ -198,10 +200,10 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
             sub: `${associados.filter((a) => a.lembretes_ativos_em).length} com lembretes ativos`,
           },
           {
-            icone: Bell,
-            rotulo: "Com notificações",
-            valor: comPush.size,
-            sub: "pessoas com login",
+            icone: Smartphone,
+            rotulo: "Com o app instalado",
+            valor: todos.filter((p) => p.app_instalado_em).length,
+            sub: `${comPush.size} com notificações`,
           },
         ].map(({ icone: Icone, rotulo, valor, sub }) => (
           <div key={rotulo} className="cartao space-y-1">
@@ -301,6 +303,14 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
                         pediu ancião
                       </span>
                     )}
+                    {p.app_instalado_em && (
+                      <span
+                        className="flex items-center gap-0.5 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800"
+                        title={`App instalado desde ${dataCurta(p.app_instalado_em)}; último uso ${dataCurta(p.app_usado_em)}`}
+                      >
+                        <Smartphone size={12} /> app
+                      </span>
+                    )}
                     {comPush.has(p.id) && (
                       <span className="flex items-center gap-0.5 text-[11px] text-emerald-700" title="Notificações ativas">
                         <Bell size={12} /> {comPush.get(p.id)}
@@ -324,6 +334,11 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
                   <p>
                     Último acesso <b className="font-medium text-slate-700">{dataCurta(conta?.ultimo)}</b>
                   </p>
+                  {p.app_usado_em && (
+                    <p>
+                      App <b className="font-medium text-slate-700">{dataCurta(p.app_usado_em)}</b>
+                    </p>
+                  )}
                   <p>
                     {p.entrou_pelo_link_em ? "pelo link" : "convidado"}
                     {conta?.google ? " · Google" : ""}

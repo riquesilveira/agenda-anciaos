@@ -288,3 +288,10 @@ Na escala da Música (por enquanto só nela), para quem monta a escala (líder o
 Escala da Música: cada dia tem duas áreas sempre abertas, "Equipe de Louvor" (pessoas da equipe) e "Mensagem musical" (só um nome escrito à mão, `escala_dias.mensagem_musical`, porque quase sempre é alguém de fora). Na aba Culto, etapas "Mensagem musical" puxam só quem está na mensagem; as outras etapas da Música, só a Equipe de Louvor.
 
 Pregação com rodízio: o responsável gravado é o ancião da semana (quando tem conta), mesmo se outro ancião cadastrou para ajudar; qualquer ancião pode cadastrar ou mudar o pregador (RLS em `20261229010000_pregacao_ajuda_entre_anciaos.sql`). Sem rodízio, continua: quem assume é o responsável e só ele altera.
+
+### Quem usa o app instalado
+Quando o 7Líder abre pelo ícone da tela inicial (modo standalone), o app chama
+`registrar_app_instalado()` uma vez por dia (marca só a própria conta:
+`perfis.app_instalado_em` na primeira vez e `app_usado_em` a cada dia). O painel
+/master mostra o total "Com o app instalado", a etiqueta "app" em cada pessoa e
+a data do último uso. Só conta a partir de 30/12/2026.

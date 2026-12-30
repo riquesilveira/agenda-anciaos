@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Bell, ShieldCheck } from "lucide-react";
 import { AtivarNotificacoes } from "@/components/ativar-notificacoes";
 import { LembrarPagina } from "@/components/lembrar-pagina";
+import { MarcarAppInstalado } from "@/components/marcar-app-instalado";
 import { BotaoNova } from "@/components/botao-nova";
 import { NavInferior, NavTopo } from "@/components/navegacao";
 import { SeletorIgreja } from "@/components/seletor-igreja";
@@ -76,6 +77,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </div>
       </header>
       <AtivarNotificacoes modo="aviso" />
+      <MarcarAppInstalado />
       <Suspense>
         <LembrarPagina />
       </Suspense>
