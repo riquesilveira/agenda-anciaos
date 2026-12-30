@@ -176,6 +176,9 @@ export default async function PainelMaster({ searchParams }: { searchParams: Pro
           <p className="text-sm text-slate-500">
             Todas as pessoas com acesso ao 7Líder, em todas as igrejas. Só você vê esta página.
           </p>
+          <Link href="/departamentos" className="text-sm text-indigo-700 hover:underline">
+            Departamentos e link de entrada da igreja
+          </Link>
         </div>
       </div>
 

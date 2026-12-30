@@ -1,5 +1,8 @@
 import type { NivelClasse, TipoPonto } from "./tipos";
 
+/** Por enquanto as classes só existem no departamento dos adolescentes. */
+export const ehDepartamentoDeClasses = (nome: string) => /adolesc/i.test(nome);
+
 export const NIVEIS_PADRAO: NivelClasse[] = [
   { nome: "Iniciante", min: 0 },
   { nome: "Explorador", min: 101 },

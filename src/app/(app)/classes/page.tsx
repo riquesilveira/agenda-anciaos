@@ -4,6 +4,7 @@ import { ChevronRight, GraduationCap, Settings2 } from "lucide-react";
 import { ativarClasses, criarClasse, salvarClasse } from "../acoes";
 import { carregarClasses, listarPerfis } from "@/lib/consultas";
 import { ehLideranca } from "@/lib/permissoes";
+import { ehDepartamentoDeClasses } from "@/lib/classes";
 import { exigirPerfil } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Classes · 7Líder" };
@@ -21,7 +22,7 @@ export default async function PaginaClasses() {
   for (const a of alunos ?? []) quantos.set(a.classe_id, (quantos.get(a.classe_id) ?? 0) + 1);
   // Departamentos com classes que a pessoa vê: os que coordena e os das classes em que é professora.
   const deps = configs.filter((c) => coordena(c.departamento_id) || minhas.some((m) => m.departamento_id === c.departamento_id));
-  const semClasses = departamentos.filter((d) => !configs.some((c) => c.departamento_id === d.id));
+  const semClasses = departamentos.filter((d) => ehDepartamentoDeClasses(d.nome) && !configs.some((c) => c.departamento_id === d.id));
   const candidatos = perfis.filter((p) => p.igreja_id === perfil.igreja_id);
 
   return (
@@ -38,7 +39,7 @@ export default async function PaginaClasses() {
 
       {!deps.length && (
         <section className="cartao text-sm text-slate-600">
-          {ehLideranca(perfil) ? "Nenhum departamento usa classes ainda. Ative abaixo." : "Você ainda não é professor de nenhuma classe."}
+          {ehLideranca(perfil) ? "As classes ainda não estão ativas nos Adolescentes." : "Você ainda não é professor de nenhuma classe."}
         </section>
       )}
 
@@ -105,7 +106,7 @@ export default async function PaginaClasses() {
 
       {ehLideranca(perfil) && semClasses.length > 0 && (
         <section className="cartao space-y-2">
-          <h2 className="text-sm font-semibold text-slate-900">Usar classes em outro departamento</h2>
+          <h2 className="text-sm font-semibold text-slate-900">Usar classes nos Adolescentes</h2>
           <p className="text-xs text-slate-500">Os líderes do departamento escolhido passam a criar classes e professores.</p>
           <form action={ativarClasses} className="flex gap-2">
             <select className="campo flex-1" name="departamento_id" required defaultValue="">

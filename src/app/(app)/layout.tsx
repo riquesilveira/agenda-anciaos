@@ -33,11 +33,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     perfil.papel === "lider" ? supabase.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id) : Promise.resolve({ data: [] }),
   ]);
   const depsComClasses = new Set((comClasses ?? []).map((c) => c.departamento_id as string));
-  const verClasses =
-    perfil.master ||
-    !!daAula ||
-    (ehLideranca(perfil) && depsComClasses.size > 0) ||
-    (lidero ?? []).some((l) => depsComClasses.has(l.departamento_id as string));
+  // Classes: só o líder dos Adolescentes, os professores e o master.
+  const verClasses = perfil.master || !!daAula || (lidero ?? []).some((l) => depsComClasses.has(l.departamento_id as string));
+  // O master já tem o painel /master (com link para a gestão da igreja); a aba Igreja fica para os outros anciãos.
+  const gestao = ehLideranca(perfil) && !perfil.master;
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const escalas = primeiro ? `/escalas/d/${primeiro.departamento_id}` : undefined;
 
@@ -52,7 +51,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
               <span className="text-indigo-700">7</span>Líder
             </span>
           </Link>
-          <NavTopo gestao={ehLideranca(perfil)} escalas={escalas} classes={verClasses} />
+          <NavTopo gestao={gestao} escalas={escalas} classes={verClasses} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
             {temCaixa && (
@@ -97,7 +96,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       {!soLeitura && <BotaoNova />}
 
       {/* Navegação inferior no celular */}
-      <NavInferior gestao={ehLideranca(perfil)} escalas={escalas} classes={verClasses} />
+      <NavInferior gestao={gestao} escalas={escalas} classes={verClasses} />
     </div>
   );
 }

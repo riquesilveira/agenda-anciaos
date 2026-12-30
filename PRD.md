@@ -307,7 +307,9 @@ Bíblia, visitante; um toque dá os pontos da config na hora), Ranking (pontos d
 ano e nível), Lançar pontos (um ou vários alunos, com motivo; pode ser
 negativo) e Alunos. Extrato por aluno com apagar lançamento. Dados dos alunos
 só para a coordenação e os professores da classe (RLS `posso_na_classe`).
-O menu "Classes" aparece para o master, para o ancionato e líderes quando o
-departamento usa classes, e para professores.
+Por enquanto só no departamento dos Adolescentes (`ehDepartamentoDeClasses`).
+O menu "Classes" aparece só para o líder dos Adolescentes (com as classes
+ativas), para os professores e para o master. O master não vê a aba "Igreja"
+(o painel /master tem o link para /departamentos).
 Fora da fase 1: login de adolescentes, atividades e metas com entrega, loja de
 moedas, fechamento do ano (o ranking já é por ano).

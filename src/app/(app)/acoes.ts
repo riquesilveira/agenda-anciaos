@@ -17,7 +17,7 @@ import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { horarioDoCulto, type DiaPrograma, type EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
-import { normalizarNiveis } from "@/lib/classes";
+import { ehDepartamentoDeClasses, normalizarNiveis } from "@/lib/classes";
 import { hojeISO } from "@/lib/datas";
 
 export interface EstadoFormProgramacao {
@@ -1089,6 +1089,9 @@ export async function ativarClasses(form: FormData): Promise<void> {
   const { supabase, perfil } = await exigirPerfil();
   const dep = texto(form, "departamento_id");
   if (!dep) return;
+  // Por enquanto, só no departamento dos adolescentes.
+  const { data: d } = await supabase.from("departamentos").select("nome").eq("id", dep).maybeSingle();
+  if (!d || !ehDepartamentoDeClasses(d.nome)) return;
   await supabase.from("classes_config").insert({ departamento_id: dep, igreja_id: perfil.igreja_id });
   revalidatePath("/", "layout");
 }
