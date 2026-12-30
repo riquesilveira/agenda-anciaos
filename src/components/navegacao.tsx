@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarDays, Church, ClipboardList } from "lucide-react";
+import { Building2, CalendarDays, Church, ClipboardList, GraduationCap } from "lucide-react";
 
 const LINKS = [
   { href: "/", rotulo: "Programações", curto: "Programações", icone: CalendarDays },
   { href: "/escalas", rotulo: "Escalas", curto: "Escalas", icone: ClipboardList },
   { href: "/culto", rotulo: "Culto", curto: "Culto", icone: Church },
+  { href: "/classes", rotulo: "Classes", curto: "Classes", icone: GraduationCap },
   { href: "/departamentos", rotulo: "Igreja", curto: "Igreja", icone: Building2 },
 ];
 
-/** "Igreja" (gestão: link de entrada, acessos, departamentos) só para anciãos/pastor. `escalas`: para onde a aba Escalas leva. */
-const links = (gestao?: boolean) => (gestao ? LINKS : LINKS.filter((l) => l.href !== "/departamentos"));
+/**
+ * "Igreja" (gestão: link de entrada, acessos, departamentos) só para anciãos/pastor;
+ * "Classes" só para quem coordena ou dá aula. `escalas`: para onde a aba Escalas leva.
+ */
+const links = (gestao?: boolean, classes?: boolean) =>
+  LINKS.filter((l) => (l.href !== "/departamentos" || gestao) && (l.href !== "/classes" || classes));
 
 /** Evento, nova programação e "Minhas" contam como "Programações". */
 function estaAtivo(caminho: string, href: string) {
@@ -22,11 +27,11 @@ function estaAtivo(caminho: string, href: string) {
 
 
 /** Menu do topo (telas maiores). */
-export function NavTopo({ gestao, escalas }: { gestao?: boolean; escalas?: string }) {
+export function NavTopo({ gestao, escalas, classes }: { gestao?: boolean; escalas?: string; classes?: boolean }) {
   const caminho = usePathname();
   return (
     <nav className="hidden gap-1 sm:flex">
-      {links(gestao).map(({ href, rotulo, icone: Icone }) => {
+      {links(gestao, classes).map(({ href, rotulo, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link
@@ -46,14 +51,14 @@ export function NavTopo({ gestao, escalas }: { gestao?: boolean; escalas?: strin
 }
 
 /** Barra inferior (celular). */
-export function NavInferior({ gestao, escalas }: { gestao?: boolean; escalas?: string }) {
+export function NavInferior({ gestao, escalas, classes }: { gestao?: boolean; escalas?: string; classes?: boolean }) {
   const caminho = usePathname();
   return (
     <nav
-      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${gestao ? "grid-cols-4" : "grid-cols-3"} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
+      className={`nav-inferior fixed inset-x-0 bottom-0 z-20 grid ${["", "", "", "grid-cols-3", "grid-cols-4", "grid-cols-5"][links(gestao, classes).length]} border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur sm:hidden`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {links(gestao).map(({ href, curto, icone: Icone }) => {
+      {links(gestao, classes).map(({ href, curto, icone: Icone }) => {
         const ativo = estaAtivo(caminho, href);
         return (
           <Link

@@ -295,3 +295,19 @@ Quando o 7Líder abre pelo ícone da tela inicial (modo standalone), o app chama
 `perfis.app_instalado_em` na primeira vez e `app_usado_em` a cada dia). O painel
 /master mostra o total "Com o app instalado", a etiqueta "app" em cada pessoa e
 a data do último uso. Só conta a partir de 30/12/2026.
+
+### Classes gamificadas (fase 1: só o professor usa)
+Baseado no documento "Gestão Gamificada de Classes". Um departamento ativa as
+classes (`classes_config`, pela página /classes: o master ou o ancionato). Quem
+edita o departamento coordena: cria classes, escolhe professores (contas da
+igreja) e define a pontuação da chamada e os níveis. Alunos são só um nome
+(sem login, sem foto, sem contato); afastado sai da chamada e do ranking mas
+guarda os pontos; dá para transferir de classe. Na classe: Chamada (presença,
+Bíblia, visitante; um toque dá os pontos da config na hora), Ranking (pontos do
+ano e nível), Lançar pontos (um ou vários alunos, com motivo; pode ser
+negativo) e Alunos. Extrato por aluno com apagar lançamento. Dados dos alunos
+só para a coordenação e os professores da classe (RLS `posso_na_classe`).
+O menu "Classes" aparece para o master, para o ancionato e líderes quando o
+departamento usa classes, e para professores.
+Fora da fase 1: login de adolescentes, atividades e metas com entrega, loja de
+moedas, fechamento do ano (o ranking já é por ano).

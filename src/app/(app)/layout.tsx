@@ -17,7 +17,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   // Sininho: caixa de notificações para anciãos/pastor e o master.
   const temCaixa = perfil.master || perfil.papel === "anciao" || perfil.papel === "pastor";
   // As três consultas do cabeçalho vão juntas (antes uma esperava a outra).
-  const [{ data: igrejas }, { count: naoLidas }, { data: primeiro }] = await Promise.all([
+  const [{ data: igrejas }, { count: naoLidas }, { data: primeiro }, { data: comClasses }, { count: daAula }, { data: lidero }] = await Promise.all([
     // Quem atende mais de uma igreja escolhe qual está vendo.
     supabase.rpc("minhas_igrejas"),
     temCaixa ? supabase.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null) : Promise.resolve({ count: 0 }),
@@ -27,7 +27,17 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       : soLeitura
         ? supabase.from("perfil_ministerios").select("departamento_id").eq("perfil_id", perfil.id).limit(1).maybeSingle()
         : Promise.resolve({ data: null }),
+    // Menu "Classes": master sempre; ancionato e líderes quando o departamento usa classes; professores.
+    supabase.from("classes_config").select("departamento_id"),
+    supabase.from("classe_professores").select("classe_id", { count: "exact", head: true }).eq("perfil_id", perfil.id),
+    perfil.papel === "lider" ? supabase.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id) : Promise.resolve({ data: [] }),
   ]);
+  const depsComClasses = new Set((comClasses ?? []).map((c) => c.departamento_id as string));
+  const verClasses =
+    perfil.master ||
+    !!daAula ||
+    (ehLideranca(perfil) && depsComClasses.size > 0) ||
+    (lidero ?? []).some((l) => depsComClasses.has(l.departamento_id as string));
   const minhasIgrejas = (igrejas ?? []) as { id: string; nome: string; atual: boolean }[];
   const escalas = primeiro ? `/escalas/d/${primeiro.departamento_id}` : undefined;
 
@@ -42,7 +52,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
               <span className="text-indigo-700">7</span>Líder
             </span>
           </Link>
-          <NavTopo gestao={ehLideranca(perfil)} escalas={escalas} />
+          <NavTopo gestao={ehLideranca(perfil)} escalas={escalas} classes={verClasses} />
           <div className="flex items-center gap-3">
             {minhasIgrejas.length > 1 && <SeletorIgreja igrejas={minhasIgrejas} />}
             {temCaixa && (
@@ -87,7 +97,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       {!soLeitura && <BotaoNova />}
 
       {/* Navegação inferior no celular */}
-      <NavInferior gestao={ehLideranca(perfil)} escalas={escalas} />
+      <NavInferior gestao={ehLideranca(perfil)} escalas={escalas} classes={verClasses} />
     </div>
   );
 }

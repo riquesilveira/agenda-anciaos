@@ -17,6 +17,8 @@ import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { horarioDoCulto, type DiaPrograma, type EtapaCulto } from "@/lib/culto";
 import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
+import { normalizarNiveis } from "@/lib/classes";
+import { hojeISO } from "@/lib/datas";
 
 export interface EstadoFormProgramacao {
   erro?: string;
@@ -1074,4 +1076,135 @@ export async function definirEditorCulto(perfilId: string, pode: boolean): Promi
   if (error) return { erro: "Não foi possível salvar." };
   revalidatePath("/culto", "layout");
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// Classes gamificadas (fase 1: só o professor usa). Permissões no RLS
+// (posso_coordenar_classes / posso_na_classe); aqui só montamos os dados.
+
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const TIPOS_CHAMADA = ["presenca", "biblia", "visitante"] as const;
+
+export async function ativarClasses(form: FormData): Promise<void> {
+  const { supabase, perfil } = await exigirPerfil();
+  const dep = texto(form, "departamento_id");
+  if (!dep) return;
+  await supabase.from("classes_config").insert({ departamento_id: dep, igreja_id: perfil.igreja_id });
+  revalidatePath("/", "layout");
+}
+
+export async function salvarConfigClasses(form: FormData): Promise<{ erro?: string }> {
+  const { supabase } = await exigirPerfil();
+  const dep = texto(form, "departamento_id");
+  const num = (campo: string) => Math.min(1000, Math.max(0, Math.floor(Number(form.get(campo)) || 0)));
+  const nomes = form.getAll("nivel_nome").map(String);
+  const mins = form.getAll("nivel_min").map(Number);
+  const niveis = normalizarNiveis(nomes.map((nome, i) => ({ nome, min: mins[i] ?? 0 })));
+  const { error } = await supabase
+    .from("classes_config")
+    .update({ pontos_presenca: num("pontos_presenca"), pontos_biblia: num("pontos_biblia"), pontos_visitante: num("pontos_visitante"), niveis })
+    .eq("departamento_id", dep ?? "");
+  if (error) return { erro: "Não foi possível salvar. Só quem coordena o departamento pode mudar a pontuação." };
+  revalidatePath("/classes", "layout");
+  return {};
+}
+
+export async function criarClasse(form: FormData): Promise<void> {
+  const { supabase, perfil } = await exigirPerfil();
+  const dep = texto(form, "departamento_id");
+  const nome = texto(form, "nome")?.slice(0, 60);
+  if (!dep || !nome) return;
+  await supabase.from("classes").insert({ departamento_id: dep, igreja_id: perfil.igreja_id, nome });
+  revalidatePath("/classes", "layout");
+}
+
+export async function salvarClasse(form: FormData): Promise<void> {
+  const { supabase } = await exigirPerfil();
+  const id = texto(form, "id");
+  const nome = texto(form, "nome")?.slice(0, 60);
+  if (!id) return;
+  if (nome) await supabase.from("classes").update({ nome }).eq("id", id);
+  // Professores: substitui a lista pela marcada no formulário.
+  if (form.has("professores_enviados")) {
+    const escolhidos = [...new Set(form.getAll("professor").map(String).filter(Boolean))];
+    await supabase.from("classe_professores").delete().eq("classe_id", id);
+    if (escolhidos.length) await supabase.from("classe_professores").insert(escolhidos.map((perfil_id) => ({ classe_id: id, perfil_id })));
+  }
+  revalidatePath("/classes", "layout");
+}
+
+export async function adicionarAlunos(form: FormData): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  const classe = texto(form, "classe_id");
+  // Um nome por linha: dá para colar a lista da classe de uma vez.
+  const nomes = String(form.get("nomes") ?? "")
+    .split(/\n|,|;/)
+    .map((n) => n.replace(/\s+/g, " ").trim().slice(0, 80))
+    .filter(Boolean);
+  if (!classe || !nomes.length) return { erro: "Escreva pelo menos um nome." };
+  const { error } = await supabase.from("alunos").insert(nomes.map((nome) => ({ classe_id: classe, igreja_id: perfil.igreja_id, nome })));
+  if (error) return { erro: "Não foi possível cadastrar. Só professores da classe e a coordenação podem." };
+  revalidatePath("/classes", "layout");
+  return {};
+}
+
+export async function editarAluno(form: FormData): Promise<void> {
+  const { supabase } = await exigirPerfil();
+  const id = texto(form, "id");
+  if (!id) return;
+  const dados: { nome?: string; classe_id?: string; ativo?: boolean } = {};
+  const nome = texto(form, "nome");
+  if (nome) dados.nome = nome.slice(0, 80);
+  const classe = texto(form, "classe_id");
+  if (classe) dados.classe_id = classe;
+  if (form.has("ativo")) dados.ativo = form.get("ativo") === "true";
+  if (Object.keys(dados).length) await supabase.from("alunos").update(dados).eq("id", id);
+  revalidatePath("/classes", "layout");
+}
+
+/** Chamada rápida: marca ou desmarca presença, Bíblia ou visitante de um aluno no dia. */
+export async function marcarChamada(alunoId: string, classeId: string, data: string, tipo: string, marcado: boolean): Promise<{ erro?: string }> {
+  const { supabase, perfil } = await exigirPerfil();
+  if (!DATA_ISO.test(data) || !(TIPOS_CHAMADA as readonly string[]).includes(tipo)) return { erro: "Dados inválidos." };
+  if (!marcado) {
+    const { error } = await supabase.from("pontos_alunos").delete().eq("aluno_id", alunoId).eq("data", data).eq("tipo", tipo);
+    return error ? { erro: "Não foi possível desmarcar." } : {};
+  }
+  const { data: classe } = await supabase.from("classes").select("departamento_id").eq("id", classeId).maybeSingle();
+  const { data: config } = classe
+    ? await supabase.from("classes_config").select("pontos_presenca, pontos_biblia, pontos_visitante").eq("departamento_id", classe.departamento_id).maybeSingle()
+    : { data: null };
+  if (!config) return { erro: "Classe não encontrada." };
+  const pontos = tipo === "presenca" ? config.pontos_presenca : tipo === "biblia" ? config.pontos_biblia : config.pontos_visitante;
+  const { error } = await supabase
+    .from("pontos_alunos")
+    .upsert({ aluno_id: alunoId, classe_id: classeId, igreja_id: perfil.igreja_id, data, tipo, pontos }, { onConflict: "aluno_id,data,tipo", ignoreDuplicates: true });
+  return error ? { erro: "Não foi possível marcar. Só professores da classe e a coordenação podem." } : {};
+}
+
+/** Pontos avulsos para um ou vários alunos de uma vez (ex: gincana). */
+export async function lancarPontos(form: FormData): Promise<{ erro?: string; ok?: number }> {
+  const { supabase, perfil } = await exigirPerfil();
+  const classe = texto(form, "classe_id");
+  const alunos = [...new Set(form.getAll("aluno_id").map(String).filter(Boolean))];
+  const pontos = Math.trunc(Number(form.get("pontos")));
+  const motivo = texto(form, "motivo")?.slice(0, 120) ?? null;
+  const data = texto(form, "data") ?? hojeISO();
+  if (!classe || !alunos.length) return { erro: "Escolha pelo menos um aluno." };
+  if (!pontos || Math.abs(pontos) > 1000) return { erro: "Informe os pontos (de -1000 a 1000, sem zero)." };
+  if (!motivo) return { erro: "Informe o motivo." };
+  if (!DATA_ISO.test(data)) return { erro: "Data inválida." };
+  const { error } = await supabase
+    .from("pontos_alunos")
+    .insert(alunos.map((aluno_id) => ({ aluno_id, classe_id: classe, igreja_id: perfil.igreja_id, data, tipo: "avulso", pontos, motivo })));
+  if (error) return { erro: "Não foi possível lançar. Confira se os alunos são desta classe." };
+  revalidatePath("/classes", "layout");
+  return { ok: alunos.length };
+}
+
+export async function removerPonto(form: FormData): Promise<void> {
+  const { supabase } = await exigirPerfil();
+  const id = texto(form, "id");
+  if (id) await supabase.from("pontos_alunos").delete().eq("id", id);
+  revalidatePath("/classes", "layout");
 }

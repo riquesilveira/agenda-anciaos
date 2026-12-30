@@ -27,7 +27,10 @@ Tailwind 4 + date-fns + lucide-react. E-mail via Resend, site no Render, agendam
   escreve em programações locais dos departamentos que lidera
   (`departamento_lideres`). Garantia no RLS (`posso_editar_departamento`);
   `src/lib/permissoes.ts` só espelha para a interface. `membro` (associado de
-  uma equipe com conta) só vê: nenhuma policy de escrita o aceita.
+  uma equipe com conta) só vê: nenhuma policy de escrita o aceita, exceto nas
+  Classes, onde o professor de uma classe (`classe_professores`) lança chamada e
+  pontos dela (`posso_na_classe`). Dados de alunos (adolescentes) só para quem
+  coordena o departamento e os professores da classe.
 - **WhatsApp e link pessoal (`token`) da equipe** não são legíveis por
   qualquer um da igreja: `departamento_membros` tem grant de select só nas
   outras colunas, e quem gere a equipe lê os contatos por

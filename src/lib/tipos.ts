@@ -267,3 +267,49 @@ export interface MinhaEscala {
   funcao: string | null;
   resposta: "confirmado" | "recusado" | null;
 }
+
+/** Classes gamificadas (fase 1: só o professor usa). */
+export interface NivelClasse {
+  nome: string;
+  /** Pontos do ano a partir dos quais o aluno está neste nível. */
+  min: number;
+}
+export interface ClassesConfig {
+  departamento_id: string;
+  igreja_id: string;
+  pontos_presenca: number;
+  pontos_biblia: number;
+  pontos_visitante: number;
+  niveis: NivelClasse[];
+  created_at: string;
+}
+export interface Classe {
+  id: string;
+  igreja_id: string;
+  departamento_id: string;
+  nome: string;
+  ativo: boolean;
+  created_at: string;
+  professores?: { perfil_id: string }[];
+}
+export interface Aluno {
+  id: string;
+  igreja_id: string;
+  classe_id: string;
+  nome: string;
+  ativo: boolean;
+  created_at: string;
+}
+export type TipoPonto = "presenca" | "biblia" | "visitante" | "avulso";
+export interface PontoAluno {
+  id: string;
+  igreja_id: string;
+  aluno_id: string;
+  classe_id: string;
+  data: string;
+  tipo: TipoPonto;
+  pontos: number;
+  motivo: string | null;
+  criado_por: string | null;
+  created_at: string;
+}

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Departamento, EscalaDia, MembroDepartamento, MinhaEscala, Perfil, Pregacao, Programacao, RodizioSemana } from "./tipos";
+import type { Classe, ClassesConfig, Departamento, EscalaDia, MembroDepartamento, MinhaEscala, Perfil, Pregacao, Programacao, RodizioSemana } from "./tipos";
 
 export async function listarDepartamentos(supabase: SupabaseClient) {
   const { data } = await supabase
@@ -150,4 +150,20 @@ export async function listarMinhasEscalas(supabase: SupabaseClient, de: string, 
   const { data, error } = await supabase.rpc("minhas_escalas", { de, ate });
   if (error) return [];
   return (data ?? []) as MinhaEscala[];
+}
+
+/**
+ * Classes que a pessoa usa: todas do departamento que ela coordena (edita o
+ * departamento) e aquelas em que é professora. O RLS garante o mesmo.
+ */
+export async function carregarClasses(supabase: SupabaseClient, perfil: Pick<Perfil, "id" | "papel">) {
+  const [{ data: configs }, { data: classes }, departamentos] = await Promise.all([
+    supabase.from("classes_config").select("*").returns<ClassesConfig[]>(),
+    supabase.from("classes").select("*, professores:classe_professores(perfil_id)").order("nome").returns<Classe[]>(),
+    listarDepartamentos(supabase),
+  ]);
+  const lideranca = perfil.papel === "anciao" || perfil.papel === "pastor";
+  const coordena = (dep: string) => lideranca || departamentos.some((d) => d.id === dep && d.lideres?.some((l) => l.perfil_id === perfil.id));
+  const minhas = (classes ?? []).filter((c) => coordena(c.departamento_id) || c.professores?.some((p) => p.perfil_id === perfil.id));
+  return { configs: configs ?? [], classes: classes ?? [], minhas, departamentos, coordena };
 }
