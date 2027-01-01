@@ -313,3 +313,9 @@ ativas), para os professores e para o master. O master não vê a aba "Igreja"
 (o painel /master tem o link para /departamentos).
 Fora da fase 1: login de adolescentes, atividades e metas com entrega, loja de
 moedas, fechamento do ano (o ranking já é por ano).
+
+### Líder ajusta os próprios departamentos
+Em Minha conta, o líder marca ou desmarca os departamentos que lidera (o mesmo
+que escolhe no cadastro, sem aprovação). Nunca fica sem nenhum; o limite de 2
+líderes por departamento continua valendo (avisa para falar com o ancionato).
+Cada departamento novo gera um aviso na caixa do ancionato.

@@ -19,6 +19,7 @@ import type { Origem, Papel } from "@/lib/tipos";
 import { URL_SITE } from "@/lib/url";
 import { ehDepartamentoDeClasses, normalizarNiveis } from "@/lib/classes";
 import { hojeISO } from "@/lib/datas";
+import { registrarNotificacao } from "@/lib/caixa";
 
 export interface EstadoFormProgramacao {
   erro?: string;
@@ -1213,4 +1214,51 @@ export async function removerPonto(form: FormData): Promise<void> {
   const id = texto(form, "id");
   if (id) await supabase.from("pontos_alunos").delete().eq("id", id);
   revalidatePath("/classes", "layout");
+}
+
+/**
+ * Líder ajusta os departamentos que lidera (como no cadastro, sem aprovação; o ancionato é avisado).
+ * Identidade pela sessão; só departamentos da própria igreja; limite de 2 líderes no gatilho do banco.
+ */
+export async function salvarMeusDepartamentos(form: FormData): Promise<{ erro?: string }> {
+  const { perfil } = await exigirPerfil();
+  if (perfil.papel !== "lider") return { erro: "Só líderes escolhem departamentos aqui." };
+  const admin = supabaseAdmin();
+  const escolhidos = [...new Set(form.getAll("departamento_id").map(String))];
+  const { data: daIgreja } = await admin.from("departamentos").select("id, nome").eq("igreja_id", perfil.igreja_id);
+  const validos = (daIgreja ?? []).filter((d) => escolhidos.includes(d.id));
+  if (!validos.length) return { erro: "Escolha pelo menos um departamento." };
+
+  const { data: atuais } = await admin.from("departamento_lideres").select("departamento_id").eq("perfil_id", perfil.id);
+  const tinha = new Set((atuais ?? []).map((x) => x.departamento_id as string));
+  const fica = new Set(validos.map((d) => d.id));
+  const sair = [...tinha].filter((id) => !fica.has(id));
+  const entrar = validos.filter((d) => !tinha.has(d.id));
+
+  const cheios: string[] = [];
+  const entrou: string[] = [];
+  for (const d of entrar) {
+    const { error } = await admin.from("departamento_lideres").insert({ departamento_id: d.id, perfil_id: perfil.id });
+    if (error) cheios.push(d.nome);
+    else entrou.push(d.nome);
+  }
+  // Só tira depois de entrar, para nunca ficar sem departamento por causa de um cheio.
+  if (sair.length && (entrou.length || !cheios.length)) {
+    await admin.from("departamento_lideres").delete().eq("perfil_id", perfil.id).in("departamento_id", sair);
+  }
+  if (entrou.length) {
+    after(() =>
+      registrarNotificacao({
+        igrejaId: perfil.igreja_id,
+        tipo: "cadastro",
+        titulo: `${perfil.nome} agora lidera ${entrou.join(", ")}`,
+        corpo: "Escolhido pela própria pessoa em Minha conta.",
+        url: "/departamentos#liderancas",
+        autorId: perfil.id,
+      }),
+    );
+  }
+  revalidatePath("/", "layout");
+  if (cheios.length) return { erro: `${cheios.join(", ")} já tem ${MAX_LIDERES} líderes. Fale com o ancionato.` };
+  return {};
 }
